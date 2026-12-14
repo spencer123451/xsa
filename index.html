@@ -20,6 +20,15 @@ button{background:#1b2a42;color:var(--text);border:1px solid var(--line);padding
 @media(max-width:760px){main{padding:22px 14px}.price,.metric{grid-column:span 6}.wide,.side,.half{grid-column:span 12}.big{font-size:29px}}
 @media(max-width:420px){.metric{grid-column:span 6}.big{font-size:25px}}
 </style>
+<style>
+.trading-card{grid-column:span 12;background:linear-gradient(145deg,#141f32,#0e1726);border:1px solid var(--line);border-radius:15px;padding:18px;min-width:0}
+.chart-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:10px 0 14px}
+.chart-buttons{display:flex;gap:6px;flex-wrap:wrap}.chart-buttons button.active{background:#29456d;border-color:#7ca8ff;color:#fff}
+.chart-wrap{height:390px;min-height:300px;width:100%}.oi-wrap{height:190px;width:100%}
+.chart-caption{color:var(--muted);font-size:11px;margin-top:9px}
+.chart-stat{display:flex;gap:18px;flex-wrap:wrap;color:var(--muted);font-size:12px}.chart-stat b{color:var(--text);font-variant-numeric:tabular-nums}
+@media(max-width:760px){.chart-wrap{height:320px}.oi-wrap{height:170px}}
+</style>
 </head>
 <body><main>
 <header class="top"><div><div class="eyebrow">Market intelligence / risk layer</div><div class="title">BTC Adaptive Risk Monitor</div><div class="sub">BTC/USDT · Spot market microstructure · Live public market data</div></div><div class="status"><span id="dot" class="dot"></span><span id="connection">Connecting to Binance…</span><span id="updated"></span></div></header>
@@ -36,6 +45,17 @@ button{background:#1b2a42;color:var(--text);border:1px solid var(--line);padding
 <div class="card side"><div class="label">Adaptive leverage ceiling</div><div class="big" id="leverage">—</div><div class="change">Illustrative risk limit · not an execution signal</div><table style="margin-top:13px"><tr><td>Volatility score</td><td id="volScore">—</td></tr><tr><td>Trend condition</td><td id="trendScore">—</td></tr><tr><td>Order-flow bias</td><td id="flowScore">—</td></tr></table><div class="footer" id="leverageWhy">Risk ceiling appears after sufficient market data is collected.</div></div>
 <div class="card half"><div class="cardhead"><div class="label">Recent one-minute returns</div><span class="tag">Last 60 candles</span></div><div class="bars" id="returnBars"></div><div class="footer">Each bar represents a one-minute close-to-close move. This is descriptive data, not a forecast.</div></div>
 <div class="card half"><div class="cardhead"><div class="label">Live feed diagnostics</div><span class="tag">Public WebSocket</span></div><table><tr><td>Ticker updates</td><td id="tickCount">0</td></tr><tr><td>Trade updates</td><td id="tradeCount">0</td></tr><tr><td>Completed candles</td><td id="candleCount">0</td></tr><tr><td>Last trade</td><td id="lastTrade">—</td></tr></table><div class="footer" id="feedNote">Connecting to Binance public spot streams.</div></div>
+</section>
+
+<section class="trading-card">
+ <div class="cardhead"><div><div class="label">BTCUSDT perpetual futures</div><div class="regime">Price action & positioning</div></div><span class="tag" id="futuresStatus">Loading futures data…</span></div>
+ <div class="chart-stat"><span>O <b id="fOpen">—</b></span><span>H <b id="fHigh">—</b></span><span>L <b id="fLow">—</b></span><span>C <b id="fClose">—</b></span><span>Vol <b id="fVol">—</b></span></div>
+ <div class="chart-toolbar"><div class="chart-buttons" id="tfButtons"><button data-tf="1m" class="active">1m</button><button data-tf="5m">5m</button><button data-tf="15m">15m</button><button data-tf="1h">1h</button></div><span class="tag">Binance USDⓈ-M · Live</span></div>
+ <div id="priceChart" class="chart-wrap"></div>
+ <div class="chart-caption">Candles show open, high, low and close. Volume bars show traded BTC; live candle updates while the market is open.</div>
+ <div class="cardhead" style="margin-top:24px"><div><div class="label">Open interest</div><div class="regime" id="oiValue">Loading…</div></div><span class="tag" id="oiChange">Historical + live samples</span></div>
+ <div id="oiChart" class="oi-wrap"></div>
+ <div class="chart-caption">Open interest is the outstanding quantity of futures contracts, not spot volume. Historical series is available at 5-minute intervals; the latest reading is refreshed from Binance's current open-interest endpoint.</div>
 </section>
 <div class="notice"><b>Important:</b> This is an experimental, read-only market monitor. The leverage ceiling is a transparent heuristic for research and is not a recommendation to use leverage. It does not place trades, manage positions, or account for liquidation, fees, funding, slippage, or your portfolio. Data is supplied by Binance public market streams.</div>
 <div class="footer">BTC/USDT spot only · No API keys required · No exchange account connection · Browser-side data processing · <button id="reconnect">Reconnect feed</button></div>
@@ -69,4 +89,64 @@ $('regime').textContent=regime;$('regimeText').textContent=desc;$('regimeTag').t
 $('leverage').textContent=cap.toFixed(1)+'×';$('volScore').textContent=volPenalty+'/3';$('trendScore').textContent=trendPenalty?'Elevated':'Contained';$('flowScore').textContent=(imb>=0?'Buy ':'Sell ')+fmt(Math.abs(imb)*100,1)+'%';$('leverageWhy').textContent='Heuristic: starts at 5× and subtracts 1–3× for volatility, 1× for a large directional move, and 1× for concentrated trade flow. Floor 1×; ceiling 5×. Not calibrated or backtested.'}
 $('reconnect').addEventListener('click',connect);connect();
 })();
-</script></body></html>
+</script>
+<script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
+<script>
+(()=> {
+ const $=id=>document.getElementById(id);
+ if(!window.LightweightCharts){$('futuresStatus').textContent='Chart library unavailable';return}
+ const LC=window.LightweightCharts, common={layout:{background:{type:'solid',color:'#0e1726'},textColor:'#8fa1bb'},grid:{vertLines:{color:'#1d2a40'},horzLines:{color:'#1d2a40'}},rightPriceScale:{borderColor:'#283750'},timeScale:{borderColor:'#283750',timeVisible:true,secondsVisible:false},crosshair:{mode:LC.CrosshairMode.Normal}};
+ const priceChart=LC.createChart($('priceChart'),{...common,width:$('priceChart').clientWidth,height:$('priceChart').clientHeight, rightPriceScale:{borderColor:'#283750',scaleMargins:{top:.08,bottom:.25}},timeScale:{borderColor:'#283750',timeVisible:true,secondsVisible:false}});
+ const candles=priceChart.addCandlestickSeries({upColor:'#35d39a',downColor:'#ff6b78',borderUpColor:'#35d39a',borderDownColor:'#ff6b78',wickUpColor:'#35d39a',wickDownColor:'#ff6b78'});
+ const volumes=priceChart.addHistogramSeries({priceFormat:{type:'volume'},priceScaleId:'',lastValueVisible:false,priceLineVisible:false});
+ priceChart.priceScale('').applyOptions({scaleMargins:{top:.82,bottom:0}});
+ const oiChart=LC.createChart($('oiChart'),{...common,width:$('oiChart').clientWidth,height:$('oiChart').clientHeight,rightPriceScale:{borderColor:'#283750'},timeScale:{borderColor:'#283750',timeVisible:true,secondsVisible:false}});
+ const oiSeries=oiChart.addAreaSeries({lineColor:'#7ca8ff',topColor:'rgba(124,168,255,.28)',bottomColor:'rgba(124,168,255,.02)',lineWidth:2,priceLineVisible:false});
+ let interval='1m', candleData=[], oiData=[], ws=null, timer=null, oiTimer=null, busy=false;
+ const fmt=(x,n=2)=>Number(x).toLocaleString('en-US',{maximumFractionDigits:n});
+ const volColor=k=>k.close>=k.open?'rgba(53,211,154,.55)':'rgba(255,107,120,.55)';
+ function showK(k){$('fOpen').textContent=fmt(k.open);$('fHigh').textContent=fmt(k.high);$('fLow').textContent=fmt(k.low);$('fClose').textContent=fmt(k.close);$('fVol').textContent=fmt(k.volume,3)}
+ function setStatus(s){$('futuresStatus').textContent=s}
+ function mapK(a){return a.map(x=>({time:Math.floor(x[0]/1000),open:+x[1],high:+x[2],low:+x[3],close:+x[4],volume:+x[5]}))}
+ function drawK(){candles.setData(candleData);volumes.setData(candleData.map(k=>({time:k.time,value:k.volume,color:volColor(k)})));if(candleData.length)showK(candleData[candleData.length-1]);priceChart.timeScale().fitContent()}
+ async function loadCandles(){
+  const res=await fetch('https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval='+interval+'&limit=500');
+  if(!res.ok)throw Error('Kline request '+res.status);
+  candleData=mapK(await res.json());drawK();
+ }
+ async function loadOI(){
+  const res=await fetch('https://fapi.binance.com/futures/data/openInterestHist?symbol=BTCUSDT&period=5m&limit=100');
+  if(!res.ok)throw Error('Open interest history '+res.status);
+  const raw=await res.json();oiData=raw.map(x=>({time:Math.floor(x.timestamp/1000),value:+x.sumOpenInterest}));
+  oiSeries.setData(oiData);if(oiData.length)oiChart.timeScale().fitContent();
+  const last=oiData[oiData.length-1],prev=oiData[oiData.length-2];
+  if(last){$('oiValue').textContent=fmt(last.value,2)+' BTC';$('oiChange').textContent=prev?((last.value/prev.value-1)*100>=0?'+':'')+fmt((last.value/prev.value-1)*100,3)+'% vs prior 5m':'Historical open interest'}
+ }
+ async function refreshCurrentOI(){
+  try{const r=await fetch('https://fapi.binance.com/fapi/v1/openInterest?symbol=BTCUSDT');if(!r.ok)throw Error('OI '+r.status);const d=await r.json();const t=Math.floor(d.time/300000)*300;
+   const p={time:t,value:+d.openInterest};if(oiData.length&&oiData[oiData.length-1].time===t)oiData[oiData.length-1]=p;else oiData.push(p);oiData=oiData.slice(-500);oiSeries.update(p);
+   $('oiValue').textContent=fmt(+d.openInterest,2)+' BTC';const prior=oiData.length>1?oiData[oiData.length-2].value:null;$('oiChange').textContent=prior?((+d.openInterest/prior-1)*100>=0?'+':'')+fmt((+d.openInterest/prior-1)*100,3)+'% vs prior sample':'Live OI sample';
+  }catch(e){$('oiChange').textContent='OI refresh delayed'}
+ }
+ function startSocket(){
+  if(ws){try{ws.close()}catch(e){}}
+  ws=new WebSocket('wss://fstream.binance.com/ws/btcusdt@kline_'+interval);
+  ws.onopen=()=>setStatus('LIVE · Binance Futures');
+  ws.onerror=()=>setStatus('Futures feed error');
+  ws.onclose=()=>{setStatus('Reconnecting…');clearTimeout(timer);timer=setTimeout(startSocket,3000)};
+  ws.onmessage=e=>{try{const k=JSON.parse(e.data).k;if(!k)return;const item={time:Math.floor(k.t/1000),open:+k.o,high:+k.h,low:+k.l,close:+k.c,volume:+k.v};const last=candleData[candleData.length-1];
+   if(last&&last.time===item.time)candleData[candleData.length-1]=item;else candleData.push(item);
+   candleData=candleData.slice(-1000);candles.update(item);volumes.update({time:item.time,value:item.volume,color:volColor(item)});showK(item);
+  }catch(err){}};
+ }
+ async function changeTF(tf){
+  interval=tf;document.querySelectorAll('#tfButtons button').forEach(b=>b.classList.toggle('active',b.dataset.tf===tf));
+  try{setStatus('Loading '+tf+' history…');if(ws){ws.onclose=null;ws.close()}await loadCandles();startSocket()}catch(e){setStatus('Chart error · '+e.message)}
+ }
+ document.querySelectorAll('#tfButtons button').forEach(b=>b.addEventListener('click',()=>changeTF(b.dataset.tf)));
+ const resize=()=>{priceChart.applyOptions({width:$('priceChart').clientWidth,height:$('priceChart').clientHeight});oiChart.applyOptions({width:$('oiChart').clientWidth,height:$('oiChart').clientHeight})};
+ if(window.ResizeObserver){new ResizeObserver(resize).observe($('priceChart'));new ResizeObserver(resize).observe($('oiChart'))}else window.addEventListener('resize',resize);
+ (async()=>{try{await loadCandles();await loadOI();await refreshCurrentOI();startSocket();oiTimer=setInterval(refreshCurrentOI,15000)}catch(e){setStatus('Data unavailable · '+e.message)}})();
+})();
+</script>
+</body></html>
