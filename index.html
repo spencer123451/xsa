@@ -58,6 +58,16 @@ button{background:#1b2a42;color:var(--text);border:1px solid var(--line);padding
  <div id="oiChart" class="oi-wrap"></div>
  <div class="chart-caption">Open interest is the outstanding quantity of futures contracts, not spot volume. Historical series is available at 5-minute intervals; the latest reading is refreshed from Binance's current open-interest endpoint.</div>
 </section>
+<section class="trading-card">
+ <div class="cardhead"><div><div class="label">ETHUSDT perpetual futures</div><div class="regime">Price action & positioning</div></div><span class="tag" id="ethFuturesStatus">Loading futures data…</span></div>
+ <div class="chart-stat"><span>O <b id="ethFOpen">—</b></span><span>H <b id="ethFHigh">—</b></span><span>L <b id="ethFLow">—</b></span><span>C <b id="ethFClose">—</b></span><span>Vol <b id="ethFVol">—</b></span></div>
+ <div class="chart-toolbar"><div class="chart-buttons" id="ethTfButtons"><button data-tf="1m" class="active">1m</button><button data-tf="5m">5m</button><button data-tf="15m">15m</button><button data-tf="1h">1h</button></div><span class="tag">Binance USDⓈ-M · Live</span></div>
+ <div id="ethPriceChart" class="chart-wrap"></div>
+ <div class="chart-caption">Candles show open, high, low and close. Volume bars show traded BTC; live candle updates while the market is open.</div>
+ <div class="cardhead" style="margin-top:24px"><div><div class="label">Open interest</div><div class="regime" id="ethOiValue">Loading…</div></div><span class="tag" id="ethOiChange">Historical + live samples</span></div>
+ <div id="ethOiChart" class="oi-wrap"></div>
+ <div class="chart-caption">Open interest is the outstanding quantity of futures contracts, not spot volume. Historical series is available at 5-minute intervals; the latest reading is refreshed from Binance's current open-interest endpoint.</div>
+</section>
 <div class="notice"><b>Important:</b> This is an experimental, read-only market monitor. The leverage ceiling is a transparent heuristic for research and is not a recommendation to use leverage. It does not place trades, manage positions, or account for liquidation, fees, funding, slippage, or your portfolio. Data is supplied by Binance public market streams.</div>
 <div class="footer">BTC/USDT spot only · No API keys required · No exchange account connection · Browser-side data processing · <button id="reconnect">Reconnect feed</button></div>
 </main>
@@ -93,6 +103,7 @@ async function preloadSpotHistory(){try{const end=Date.now(),start=end-86400000,
 $('reconnect').addEventListener('click',connect);preloadSpotHistory().finally(connect);
 })();
 </script>
+<script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
 <script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
 <script>
 (()=> {
