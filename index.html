@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BTC Adaptive Risk Monitor</title>
+<style>
+:root{color-scheme:dark;--bg:#080d17;--panel:#111a2a;--line:#23314a;--muted:#8fa1bb;--text:#edf3ff;--green:#35d39a;--red:#ff6b78;--amber:#f5bd55;--blue:#7ca8ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 20% -10%,#1b3152 0,transparent 45%),var(--bg);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:1180px;margin:auto;padding:30px 22px 48px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+.eyebrow{color:var(--blue);font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}.title{font-size:27px;font-weight:750;letter-spacing:-.04em;margin:4px 0}.sub{color:var(--muted)}
+.status{display:flex;align-items:center;gap:9px;padding:9px 13px;border:1px solid var(--line);border-radius:30px;background:#101a2a;color:var(--muted);font-size:12px}.dot{width:8px;height:8px;border-radius:50%;background:var(--amber)}.dot.live{background:var(--green);box-shadow:0 0 12px #35d39a88}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:14px}.card{background:linear-gradient(145deg,#141f32,#0e1726);border:1px solid var(--line);border-radius:15px;padding:18px;min-width:0}.price{grid-column:span 6}.metric{grid-column:span 3}.wide{grid-column:span 8}.side{grid-column:span 4}.half{grid-column:span 6}
+.label{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.12em;font-weight:750}.big{font-size:34px;font-weight:750;letter-spacing:-.04em;margin:7px 0 2px;font-variant-numeric:tabular-nums}.value{font-size:23px;font-weight:700;margin-top:8px;font-variant-numeric:tabular-nums}.change{font-size:12px;color:var(--muted)}.positive{color:var(--green)}.negative{color:var(--red)}.amber{color:var(--amber)}
+.cardhead{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:15px}.tag{border:1px solid var(--line);border-radius:20px;padding:4px 8px;font-size:11px;color:var(--muted)}
+.regime{font-size:23px;font-weight:750;margin:7px 0}.meter{height:7px;background:#26334a;border-radius:20px;overflow:hidden;margin:13px 0 8px}.meter span{display:block;height:100%;width:0;background:var(--blue);transition:width .3s}.explain{color:var(--muted);font-size:12px}
+table{width:100%;border-collapse:collapse}td{padding:10px 0;border-bottom:1px solid #202d42}td:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:650}tr:last-child td{border:0}
+.bars{height:90px;display:flex;align-items:end;gap:4px;padding-top:12px}.bar{flex:1;background:#466ca7;border-radius:3px 3px 0 0;min-height:2px;opacity:.85}
+.footer{margin-top:17px;color:#72839d;font-size:11px;line-height:1.6}.notice{margin-top:15px;padding:12px 14px;border:1px solid #66502a;background:#241d12;color:#e7c98e;border-radius:10px;font-size:12px}
+button{background:#1b2a42;color:var(--text);border:1px solid var(--line);padding:8px 12px;border-radius:8px;cursor:pointer}button:hover{border-color:var(--blue)}
+@media(max-width:760px){main{padding:22px 14px}.price,.metric{grid-column:span 6}.wide,.side,.half{grid-column:span 12}.big{font-size:29px}}
+@media(max-width:420px){.metric{grid-column:span 6}.big{font-size:25px}}
+</style>
+</head>
+<body><main>
+<header class="top"><div><div class="eyebrow">Market intelligence / risk layer</div><div class="title">BTC Adaptive Risk Monitor</div><div class="sub">BTC/USDT · Spot market microstructure · Live public market data</div></div><div class="status"><span id="dot" class="dot"></span><span id="connection">Connecting to Binance…</span><span id="updated"></span></div></header>
+<section class="grid">
+<div class="card price"><div class="label">Bitcoin spot price</div><div class="big" id="price">—</div><div class="change" id="daychange">Waiting for ticker…</div></div>
+<div class="card metric"><div class="label">24h volume</div><div class="value" id="volume">—</div><div class="change">BTC traded</div></div>
+<div class="card metric"><div class="label">24h high / low</div><div class="value" id="highlow">—</div><div class="change">USDT</div></div>
+<div class="card metric"><div class="label">Bid / ask spread</div><div class="value" id="spread">—</div><div class="change" id="spreadbps">Waiting for order book</div></div>
+<div class="card metric"><div class="label">Order-flow imbalance</div><div class="value" id="ofi">—</div><div class="change">Aggressive buy vs sell volume · rolling window</div></div>
+<div class="card metric"><div class="label">1m realised volatility</div><div class="value" id="rv1">—</div><div class="change">Annualised estimate</div></div>
+<div class="card metric"><div class="label">5m realised volatility</div><div class="value" id="rv5">—</div><div class="change">Annualised estimate</div></div>
+<div class="card metric"><div class="label">15m realised volatility</div><div class="value" id="rv15">—</div><div class="change">Annualised estimate</div></div>
+<div class="card wide"><div class="cardhead"><div><div class="label">Market regime</div><div class="regime" id="regime">Collecting observations</div></div><span class="tag" id="regimeTag">INITIALISING</span></div><div class="explain" id="regimeText">The monitor needs enough one-minute candles to classify volatility and short-term direction.</div><div class="meter"><span id="regimeMeter"></span></div><div class="explain" id="regimeDetail">Regime confidence: —</div><div class="bars" id="volBars"></div></div>
+<div class="card side"><div class="label">Adaptive leverage ceiling</div><div class="big" id="leverage">—</div><div class="change">Illustrative risk limit · not an execution signal</div><table style="margin-top:13px"><tr><td>Volatility score</td><td id="volScore">—</td></tr><tr><td>Trend condition</td><td id="trendScore">—</td></tr><tr><td>Order-flow bias</td><td id="flowScore">—</td></tr></table><div class="footer" id="leverageWhy">Risk ceiling appears after sufficient market data is collected.</div></div>
+<div class="card half"><div class="cardhead"><div class="label">Recent one-minute returns</div><span class="tag">Last 60 candles</span></div><div class="bars" id="returnBars"></div><div class="footer">Each bar represents a one-minute close-to-close move. This is descriptive data, not a forecast.</div></div>
+<div class="card half"><div class="cardhead"><div class="label">Live feed diagnostics</div><span class="tag">Public WebSocket</span></div><table><tr><td>Ticker updates</td><td id="tickCount">0</td></tr><tr><td>Trade updates</td><td id="tradeCount">0</td></tr><tr><td>Completed candles</td><td id="candleCount">0</td></tr><tr><td>Last trade</td><td id="lastTrade">—</td></tr></table><div class="footer" id="feedNote">Connecting to Binance public spot streams.</div></div>
+</section>
+<div class="notice"><b>Important:</b> This is an experimental, read-only market monitor. The leverage ceiling is a transparent heuristic for research and is not a recommendation to use leverage. It does not place trades, manage positions, or account for liquidation, fees, funding, slippage, or your portfolio. Data is supplied by Binance public market streams.</div>
+<div class="footer">BTC/USDT spot only · No API keys required · No exchange account connection · Browser-side data processing · <button id="reconnect">Reconnect feed</button></div>
+</main>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id),fmt=(n,d=2)=>Number.isFinite(n)?n.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}):'—';
+let ws=null,retry=null,ticks=0,trades=0,candles=[],flow=[],lastPrice=null,book={bid:null,ask:null},connected=false;
+function setConn(ok,msg){connected=ok;$('dot').className='dot'+(ok?' live':'');$('connection').textContent=msg}
+function connect(){if(ws){try{ws.close()}catch(e){}}clearTimeout(retry);setConn(false,'Connecting to Binance…');
+const streams='btcusdt@ticker/btcusdt@bookTicker/btcusdt@aggTrade/btcusdt@kline_1m';
+ws=new WebSocket('wss://stream.binance.com:9443/stream?streams='+streams);
+ws.onopen=()=>setConn(true,'LIVE · Binance');ws.onclose=()=>{setConn(false,'Disconnected · retrying');retry=setTimeout(connect,3500)};ws.onerror=()=>setConn(false,'Feed error · reconnecting');
+ws.onmessage=e=>{try{const x=JSON.parse(e.data),s=x.stream,d=x.data;if(s.endsWith('@ticker'))onTicker(d);else if(s.endsWith('@bookTicker'))onBook(d);else if(s.endsWith('@aggTrade'))onTrade(d);else if(s.endsWith('@kline_1m'))onKline(d.k)}catch(err){console.warn(err)}};
+}
+function onTicker(d){ticks++;lastPrice=+d.c;$('price').textContent='$'+fmt(+d.c,2);const p=+d.P;$('daychange').innerHTML='<span class="'+(p>=0?'positive':'negative')+'">'+(p>=0?'+':'')+fmt(p,2)+'% over 24h</span> · '+fmt(+d.p,2)+' USDT';$('volume').textContent=fmt(+d.v,0);$('highlow').textContent=fmt(+d.h,0)+' / '+fmt(+d.l,0);$('tickCount').textContent=ticks.toLocaleString();$('updated').textContent='· '+new Date().toLocaleTimeString();renderRisk()}
+function onBook(d){book.bid=+d.b;book.ask=+d.a;const mid=(book.bid+book.ask)/2,sp=book.ask-book.bid;$('spread').textContent=fmt(sp,2);$('spreadbps').textContent=mid?(sp/mid*10000).toFixed(2)+' bps midpoint spread':'—'}
+function onTrade(d){trades++;const q=+d.q,buy=!d.m;flow.push({q,buy,t:Date.now()});flow=flow.filter(v=>Date.now()-v.t<60000).slice(-1000);const b=flow.filter(v=>v.buy).reduce((a,v)=>a+v.q,0),s=flow.filter(v=>!v.buy).reduce((a,v)=>a+v.q,0),imb=(b+s)?(b-s)/(b+s):0;$('ofi').textContent=(imb>=0?'+':'')+(imb*100).toFixed(1)+'%';$('ofi').className='value '+(imb>=0?'positive':'negative');$('tradeCount').textContent=trades.toLocaleString();$('lastTrade').textContent='$'+fmt(+d.p,2);renderRisk()}
+function onKline(k){if(!k)return;const item={t:k.t,c:+k.c,closed:k.x};if(k.x){if(!candles.length||candles[candles.length-1].t!==item.t)candles.push(item);candles=candles.slice(-240);renderVol();renderRisk()}else if(candles.length&&candles[candles.length-1].t===item.t)candles[candles.length-1].c=item.c;$('candleCount').textContent=candles.length}
+function rv(period){if(candles.length<period+1)return null;const a=candles.slice(-(period+1)).map(x=>x.c),r=[];for(let i=1;i<a.length;i++)if(a[i-1]>0)r.push(Math.log(a[i]/a[i-1]));if(r.length<period)return null;const m=r.reduce((x,y)=>x+y,0)/r.length,v=r.reduce((x,y)=>x+(y-m)**2,0)/r.length;return Math.sqrt(v)*Math.sqrt(525600)*100}
+function renderVol(){const a=rv(1),b=rv(5),c=rv(15);$('rv1').textContent=a===null?'Warming up':fmt(a,1)+'%';$('rv5').textContent=b===null?'Warming up':fmt(b,1)+'%';$('rv15').textContent=c===null?'Warming up':fmt(c,1)+'%';const bars=$('volBars');bars.innerHTML='';candles.slice(-50).forEach((v,i,arr)=>{if(i===0)return;const r=Math.abs(Math.log(v.c/arr[i-1].c));const el=document.createElement('i');el.className='bar';el.style.height=Math.max(3,Math.min(100,r*15000))+'%';el.title=(r*100).toFixed(3)+'% absolute return';bars.appendChild(el)});const rb=$('returnBars');rb.innerHTML='';const vals=candles.slice(-60);vals.forEach((v,i)=>{if(!i)return;const r=(v.c/vals[i-1].c-1)*100;const el=document.createElement('i');el.className='bar';el.style.height=Math.max(4,Math.min(100,Math.abs(r)*800))+'%';el.style.background=r>=0?'#35b88d':'#d96878';el.title=(r>=0?'+':'')+r.toFixed(3)+'%';rb.appendChild(el)})}
+function renderRisk(){const v=rv(15),short=rv(5);if(v===null||candles.length<16){$('leverage').textContent='Collecting…';return}
+const closes=candles.slice(-16).map(x=>x.c),trend=(closes[15]/closes[0]-1)*100,imb=flow.length?flow.reduce((a,x)=>a+(x.buy?x.q:-x.q),0)/flow.reduce((a,x)=>a+x.q,0):0;
+let volPenalty=v>100?3:v>65?2:v>40?1:0;let trendPenalty=Math.abs(trend)>1.5?1:0;let flowPenalty=Math.abs(imb)>.35?1:0;let cap=Math.max(1,Math.min(5,5-volPenalty-trendPenalty-flowPenalty));
+let regime='Balanced / range',desc='Volatility and directional movement are currently moderate.';
+if(v>100){regime='Extreme volatility';desc='Short-horizon realised volatility is elevated. Reduce risk and expect unstable execution conditions.'}
+else if(v>65){regime='High volatility';desc='Volatility is elevated. Price moves may be larger and less predictable than normal.'}
+else if(Math.abs(trend)>1.5){regime=trend>0?'Strong upside momentum':'Strong downside momentum';desc='Price has moved directionally over the recent 15-minute window; mean-reversion assumptions may be unreliable.'}
+else if(v<25){regime='Compressed volatility';desc='Recent realised volatility is low. A volatility expansion may change the regime quickly.'}
+$('regime').textContent=regime;$('regimeText').textContent=desc;$('regimeTag').textContent='LIVE CLASSIFICATION';$('regimeMeter').style.width=Math.min(100,Math.max(12,100-v/1.5))+'%';$('regimeDetail').textContent='15m realised vol: '+fmt(v,1)+'% annualised · 5m: '+(short===null?'—':fmt(short,1)+'%')+' · 15m price change: '+(trend>=0?'+':'')+fmt(trend,2)+'%';
+$('leverage').textContent=cap.toFixed(1)+'×';$('volScore').textContent=volPenalty+'/3';$('trendScore').textContent=trendPenalty?'Elevated':'Contained';$('flowScore').textContent=(imb>=0?'Buy ':'Sell ')+fmt(Math.abs(imb)*100,1)+'%';$('leverageWhy').textContent='Heuristic: starts at 5× and subtracts 1–3× for volatility, 1× for a large directional move, and 1× for concentrated trade flow. Floor 1×; ceiling 5×. Not calibrated or backtested.'}
+$('reconnect').addEventListener('click',connect);connect();
+})();
+</script></body></html>
