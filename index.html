@@ -104,7 +104,6 @@ $('reconnect').addEventListener('click',connect);preloadSpotHistory().finally(co
 })();
 </script>
 <script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
-<script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
 <script>
 (()=> {
  const $=id=>document.getElementById(id);
@@ -163,4 +162,63 @@ $('reconnect').addEventListener('click',connect);preloadSpotHistory().finally(co
  (async()=>{try{await loadCandles();await loadOI();await refreshCurrentOI();startSocket();oiTimer=setInterval(refreshCurrentOI,15000)}catch(e){setStatus('Data unavailable · '+e.message)}})();
 })();
 </script>
+<script>
+(()=> {
+ const $=id=>document.getElementById(id);
+ if(!window.LightweightCharts){$('ethFuturesStatus').textContent='Chart library unavailable';return}
+ const LC=window.LightweightCharts, common={layout:{background:{type:'solid',color:'#0e1726'},textColor:'#8fa1bb'},grid:{vertLines:{color:'#1d2a40'},horzLines:{color:'#1d2a40'}},rightPriceScale:{borderColor:'#283750'},timeScale:{borderColor:'#283750',timeVisible:true,secondsVisible:false},crosshair:{mode:LC.CrosshairMode.Normal}};
+ const ethPriceChart=LC.createChart($('ethPriceChart'),{...common,width:$('ethPriceChart').clientWidth,height:$('ethPriceChart').clientHeight, rightPriceScale:{borderColor:'#283750',scaleMargins:{top:.08,bottom:.25}},timeScale:{borderColor:'#283750',timeVisible:true,secondsVisible:false}});
+ const candles=ethPriceChart.addCandlestickSeries({upColor:'#35d39a',downColor:'#ff6b78',borderUpColor:'#35d39a',borderDownColor:'#ff6b78',wickUpColor:'#35d39a',wickDownColor:'#ff6b78'});
+ const volumes=ethPriceChart.addHistogramSeries({priceFormat:{type:'volume'},priceScaleId:'',lastValueVisible:false,priceLineVisible:false});
+ ethPriceChart.priceScale('').applyOptions({scaleMargins:{top:.82,bottom:0}});
+ const ethOiChart=LC.createChart($('ethOiChart'),{...common,width:$('ethOiChart').clientWidth,height:$('ethOiChart').clientHeight,rightPriceScale:{borderColor:'#283750'},timeScale:{borderColor:'#283750',timeVisible:true,secondsVisible:false}});
+ const oiSeries=ethOiChart.addAreaSeries({lineColor:'#7ca8ff',topColor:'rgba(124,168,255,.28)',bottomColor:'rgba(124,168,255,.02)',lineWidth:2,priceLineVisible:false});
+ let interval='1m', candleData=[], oiData=[], ws=null, timer=null, oiTimer=null, busy=false;
+ const fmt=(x,n=2)=>Number(x).toLocaleString('en-US',{maximumFractionDigits:n});
+ const volColor=k=>k.close>=k.open?'rgba(53,211,154,.55)':'rgba(255,107,120,.55)';
+ function showK(k){$('ethFOpen').textContent=fmt(k.open);$('ethFHigh').textContent=fmt(k.high);$('ethFLow').textContent=fmt(k.low);$('ethFClose').textContent=fmt(k.close);$('ethFVol').textContent=fmt(k.volume,3)}
+ function setStatus(s){$('ethFuturesStatus').textContent=s}
+ function mapK(a){return a.map(x=>({time:Math.floor(x[0]/1000),open:+x[1],high:+x[2],low:+x[3],close:+x[4],volume:+x[5]}))}
+ function drawK(){candles.setData(candleData);volumes.setData(candleData.map(k=>({time:k.time,value:k.volume,color:volColor(k)})));if(candleData.length)showK(candleData[candleData.length-1]);ethPriceChart.timeScale().fitContent()}
+ async function loadCandles(){
+  const res=await fetch('https://fapi.binance.com/fapi/v1/klines?symbol=ETHUSDT&interval='+interval+'&limit=500');
+  if(!res.ok)throw Error('Kline request '+res.status);
+  candleData=mapK(await res.json());drawK();
+ }
+ async function loadOI(){
+  const res=await fetch('https://fapi.binance.com/futures/data/openInterestHist?symbol=ETHUSDT&period=5m&limit=100');
+  if(!res.ok)throw Error('Open interest history '+res.status);
+  const raw=await res.json();oiData=raw.map(x=>({time:Math.floor(x.timestamp/1000),value:+x.sumOpenInterest}));
+  oiSeries.setData(oiData);if(oiData.length)ethOiChart.timeScale().fitContent();
+  const last=oiData[oiData.length-1],prev=oiData[oiData.length-2];
+  if(last){$('ethOiValue').textContent=fmt(last.value,2)+' ETH';$('ethOiChange').textContent=prev?((last.value/prev.value-1)*100>=0?'+':'')+fmt((last.value/prev.value-1)*100,3)+'% vs prior 5m':'Historical open interest'}
+ }
+ async function refreshCurrentOI(){
+  try{const r=await fetch('https://fapi.binance.com/fapi/v1/openInterest?symbol=ETHUSDT');if(!r.ok)throw Error('OI '+r.status);const d=await r.json();const t=Math.floor(d.time/300000)*300;
+   const p={time:t,value:+d.openInterest};if(oiData.length&&oiData[oiData.length-1].time===t)oiData[oiData.length-1]=p;else oiData.push(p);oiData=oiData.slice(-500);oiSeries.update(p);
+   $('ethOiValue').textContent=fmt(+d.openInterest,2)+' ETH';const prior=oiData.length>1?oiData[oiData.length-2].value:null;$('ethOiChange').textContent=prior?((+d.openInterest/prior-1)*100>=0?'+':'')+fmt((+d.openInterest/prior-1)*100,3)+'% vs prior sample':'Live OI sample';
+  }catch(e){$('ethOiChange').textContent='OI refresh delayed'}
+ }
+ function startSocket(){
+  if(ws){try{ws.close()}catch(e){}}
+  ws=new WebSocket('wss://fstream.binance.com/ws/btcusdt@kline_'+interval);
+  ws.onopen=()=>setStatus('LIVE · Binance Futures');
+  ws.onerror=()=>setStatus('Futures feed error');
+  ws.onclose=()=>{setStatus('Reconnecting…');clearTimeout(timer);timer=setTimeout(startSocket,3000)};
+  ws.onmessage=e=>{try{const k=JSON.parse(e.data).k;if(!k)return;const item={time:Math.floor(k.t/1000),open:+k.o,high:+k.h,low:+k.l,close:+k.c,volume:+k.v};const last=candleData[candleData.length-1];
+   if(last&&last.time===item.time)candleData[candleData.length-1]=item;else candleData.push(item);
+   candleData=candleData.slice(-1000);candles.update(item);volumes.update({time:item.time,value:item.volume,color:volColor(item)});showK(item);
+  }catch(err){}};
+ }
+ async function changeTF(tf){
+  interval=tf;document.querySelectorAll('#ethTfButtons button').forEach(b=>b.classList.toggle('active',b.dataset.tf===tf));
+  try{setStatus('Loading '+tf+' history…');if(ws){ws.onclose=null;ws.close()}await loadCandles();startSocket()}catch(e){setStatus('Chart error · '+e.message)}
+ }
+ document.querySelectorAll('#ethTfButtons button').forEach(b=>b.addEventListener('click',()=>changeTF(b.dataset.tf)));
+ const resize=()=>{ethPriceChart.applyOptions({width:$('ethPriceChart').clientWidth,height:$('ethPriceChart').clientHeight});ethOiChart.applyOptions({width:$('ethOiChart').clientWidth,height:$('ethOiChart').clientHeight})};
+ if(window.ResizeObserver){new ResizeObserver(resize).observe($('ethPriceChart'));new ResizeObserver(resize).observe($('ethOiChart'))}else window.addEventListener('resize',resize);
+ (async()=>{try{await loadCandles();await loadOI();await refreshCurrentOI();startSocket();oiTimer=setInterval(refreshCurrentOI,15000)}catch(e){setStatus('Data unavailable · '+e.message)}})();
+})();
+</script>
+
 </body></html>
