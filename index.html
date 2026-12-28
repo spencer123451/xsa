@@ -31,7 +31,7 @@ button{background:#1b2a42;color:var(--text);border:1px solid var(--line);padding
 </style>
 
 <style>
-.confirm-wrap{margin:22px 0;background:linear-gradient(145deg,#141f32,#0e1726);border:1px solid var(--line);border-radius:15px;padding:20px}
+.trade-levels{grid-column:span 12;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.trade-level-card{background:linear-gradient(145deg,#141f32,#0e1726);border:1px solid var(--line);border-radius:13px;padding:15px;min-width:0}.trade-level-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:13px}.trade-level-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.trade-level-grid b{display:block;font-size:19px;font-weight:750;font-variant-numeric:tabular-nums;margin-top:5px;overflow-wrap:anywhere}.trade-level-card .change{margin-top:12px;line-height:1.5}@media(max-width:760px){.trade-levels{grid-template-columns:1fr}.trade-level-grid b{font-size:17px}}\n.confirm-wrap{margin:22px 0;background:linear-gradient(145deg,#141f32,#0e1726);border:1px solid var(--line);border-radius:15px;padding:20px}
 .confirm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .confirm-asset{background:#0b1422;border:1px solid #283750;border-radius:12px;padding:16px;min-width:0}
 .confirm-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
@@ -55,6 +55,16 @@ button{background:#1b2a42;color:var(--text);border:1px solid var(--line);padding
 <div class="card price"><div class="label">Ethereum spot price · ETH/USDT</div><div class="big" id="ethSpotPrice">—</div><div class="change" id="ethDaychange">Waiting for ticker…</div><div class="chart-stat" style="margin-top:13px"><span>O <b id="ethSpotOpen">—</b></span><span>H <b id="ethSpotHigh">—</b></span><span>L <b id="ethSpotLow">—</b></span><span>C <b id="ethSpotClose">—</b></span></div></div>
 <div class="card metric"><div class="label">24h BTC volume</div><div class="value" id="volume">—</div><div class="change">BTC traded</div></div><div class="card metric"><div class="label">24h ETH volume</div><div class="value" id="ethVolumeBTC">—</div><div class="change">ETH traded · ETH/USDT</div></div>
 <div class="card metric"><div class="label">24h high / low</div><div class="value" id="highlow">—</div><div class="change">USDT</div></div>
+<div class="section-heading">Intraday trade levels · USD</div>
+<div class="trade-levels">
+ <div class="trade-level-card"><div class="trade-level-head"><strong>BTCUSDT perpetual</strong><span class="confirm-pill block" id="btcLevelStatus">WAITING</span></div><div class="trade-level-grid">
+  <div><span class="label">Live reference price</span><b id="btcLevelPrice">—</b></div><div><span class="label">Structural stop loss</span><b id="btcLevelStop">—</b></div><div><span class="label">Risk distance</span><b id="btcLevelRisk">—</b></div>
+ </div><div class="change" id="btcLevelNote">Waiting for market structure and live mark price.</div></div>
+ <div class="trade-level-card"><div class="trade-level-head"><strong>ETHUSDT perpetual</strong><span class="confirm-pill block" id="ethLevelStatus">WAITING</span></div><div class="trade-level-grid">
+  <div><span class="label">Live reference price</span><b id="ethLevelPrice">—</b></div><div><span class="label">Structural stop loss</span><b id="ethLevelStop">—</b></div><div><span class="label">Risk distance</span><b id="ethLevelRisk">—</b></div>
+ </div><div class="change" id="ethLevelNote">Waiting for market structure and live mark price.</div></div>
+ <div class="footer">Reference price uses Binance futures mark price. Stop is the latest detected 15m swing low for bullish structure or swing high for bearish structure. These are indicative structural levels, not trade instructions; a BLOCKED status means do not enter based on this engine.</div>
+</div>
 <div class="section-heading">Execution & order flow</div>
  <div class="card metric"><div class="label" title="Difference between best ask and best bid, expressed in basis points of the midpoint.">Bid / ask spread ⓘ</div><div class="value" id="spread">—</div><div class="change" id="spreadbps">Waiting for order book</div></div>
 <div class="card metric"><div class="label" title="Net aggressive buyer-initiated volume minus seller-initiated volume, divided by total volume, over the last 60 seconds. This is executed trade flow, not resting order-book depth.">Taker-flow imbalance ⓘ</div><div class="value" id="ofi">—</div><div class="change">Last 60 seconds · executed trades only</div><div class="flow-track"><div class="flow-buy" id="flowBuyBar"></div><div class="flow-sell" id="flowSellBar"></div></div><div class="flow-legend"><span id="buyShare">Buy 50%</span><span id="sellShare">Sell 50%</span></div></div>
@@ -281,7 +291,7 @@ for(const s of assets){const l=s.toLowerCase();streams.push(l+'@aggTrade',l+'@bo
 for(const s of assets){const l=s.toLowerCase();streams.push(l+'@aggTrade');}
 function init(symbol){
  const key=symbol.slice(0,3).toLowerCase();
- state[symbol]={key,spot:[],futures:[],lastSpot:0,lastFutures:0,lastBook:0,bid:null,ask:null,depth:null,kl15:[],kl1h:[],kl5:[],kl1:[],oi:[],funding:null,basis:null,lastRest:0,errors:[]};
+ state[symbol]={key,spot:[],futures:[],lastSpot:0,lastFutures:0,lastBook:0,bid:null,ask:null,depth:null,kl15:[],kl1h:[],kl5:[],kl1:[],oi:[],funding:null,basis:null,markPrice:null,lastRest:0,errors:[]};
 }
 assets.forEach(init);
 function trade(symbol,market,d){
@@ -331,6 +341,13 @@ function execution(x,flow){
 }
 function evaluate(symbol){
  const x=state[symbol],k=x.key,flow=renderFlow(x),m=structure(x),p=positioning(x),e=execution(x,flow);
+ const levelPrice=Number.isFinite(x.markPrice)&&x.markPrice>0?x.markPrice:null;
+ const stopPrice=m.score===1&&m.lows&&m.lows.length?m.lows[m.lows.length-1]:m.score===-1&&m.highs&&m.highs.length?m.highs[m.highs.length-1]:null;
+ const levelStatus=e.blocked?'BLOCKED':m.score===1?'BULLISH BIAS':m.score===-1?'BEARISH BIAS':'NO DIRECTION';
+ const levelPrefix=k==='btc'?'btc':'eth';
+ $(levelPrefix+'LevelStatus').textContent=levelStatus;
+ $(levelPrefix+'LevelStatus').className='confirm-pill '+(e.blocked?'block':m.score===1?'long':m.score===-1?'short':'block');
+ $(levelPrefix+'LevelPrice').textContent=levelPrice===null?'—':'
  const flowValid=flow.valid,flowScore=flowValid?((flow.s.ratio>0.08&&flow.f.ratio>0.08)?1:(flow.s.ratio<-.08&&flow.f.ratio<-.08)?-1:0):0;
  const flowLabel=!flowValid?'Waiting for live spot + futures trades':flowScore===1?'Spot + futures buying':flowScore===-1?'Spot + futures selling':'Mixed / divergent flow';
  const directional=(.35*m.score+.30*flowScore+.20*p.score)/.85*100;
@@ -383,7 +400,257 @@ async function refresh(symbol){
  const map=z=>z.map(v=>({t:+v[0],o:+v[1],h:+v[2],l:+v[3],c:+v[4],v:+v[5]}));
  x.kl15=map(a);x.kl1h=map(b);x.kl5=map(c);x.kl1=map(d);
  x.oi=oi.map(v=>({t:+v.timestamp,v:+v.sumOpenInterest})).filter(v=>v.v>0);
- x.funding=+fund.lastFundingRate;x.basis=(+fund.markPrice/+fund.indexPrice-1)*10000;
+ x.funding=+fund.lastFundingRate;x.markPrice=+fund.markPrice;x.basis=(+fund.markPrice/+fund.indexPrice-1)*10000;
+ x.bid=+book.bidPrice;x.ask=+book.askPrice;x.lastBook=now();
+ const bidDepth=depth.bids.slice(0,10).reduce((n,v)=>n+(+v[0])*(+v[1]),0),askDepth=depth.asks.slice(0,10).reduce((n,v)=>n+(+v[0])*(+v[1]),0);
+ x.depth=(bidDepth+askDepth)>0?(bidDepth-askDepth)/(bidDepth+askDepth):null;
+ x.lastRest=now();x.errors=[];
+ }catch(err){x.errors.push(err.message);x.errors=x.errors.slice(-3)}
+}
+let socket=null,retry=null,refreshTimer=null;
+function connect(){
+ if(socket){try{socket.close()}catch(e){}}
+ const urls=assets.flatMap(s=>{const l=s.toLowerCase();return ['wss://stream.binance.com:9443/ws/'+l+'@aggTrade','wss://fstream.binance.com/ws/'+l+'@aggTrade','wss://fstream.binance.com/ws/'+l+'@bookTicker']});
+ // Three independent streams per symbol avoid combined-stream naming ambiguity.
+ urls.forEach(url=>{const sym=assets.find(s=>url.toLowerCase().includes(s.toLowerCase()));if(!sym)return;const market=url.includes('stream.binance.com')?'spot':url.includes('@aggTrade')?'futures':'book';const w=new WebSocket(url);
+ w.onmessage=e=>{try{const d=JSON.parse(e.data),x=state[sym];if(market==='spot'||market==='futures')trade(sym,market,d);else{x.bid=+d.b;x.ask=+d.a;x.lastBook=now()}}catch(err){}};
+ w.onclose=()=>{setTimeout(()=>{try{const nw=new WebSocket(url);nw.onmessage=w.onmessage;nw.onclose=w.onclose}catch(e){}},4000)};
+ });
+ $('engineStatus').textContent='Connecting · Binance public feeds';
+}
+function tick(){
+ let all=true;
+ for(const s of assets){const r=evaluate(s);if(r.signal==='BLOCKED'||r.signal==='WARMING UP')all=false}
+ $('engineStatus').textContent=all?'Feeds active · assessments updating':'Feeds warming / one or more gates blocked';
+}
+assets.forEach(s=>refresh(s));
+connect();
+refreshTimer=setInterval(()=>{assets.forEach(s=>refresh(s));tick()},60000);
+setInterval(tick,5000);
+})();
+</script>
+</body></html>+fmt(levelPrice,2);
+ $(levelPrefix+'LevelStop').textContent=stopPrice===null?'—':'
+ const flowValid=flow.valid,flowScore=flowValid?((flow.s.ratio>0.08&&flow.f.ratio>0.08)?1:(flow.s.ratio<-.08&&flow.f.ratio<-.08)?-1:0):0;
+ const flowLabel=!flowValid?'Waiting for live spot + futures trades':flowScore===1?'Spot + futures buying':flowScore===-1?'Spot + futures selling':'Mixed / divergent flow';
+ const directional=(.35*m.score+.30*flowScore+.20*p.score)/.85*100;
+ const long=directional>=35&&m.score===1&&((flowScore===1)+(p.score===1)>=1);
+ const short=directional<=-35&&m.score===-1&&((flowScore===-1)+(p.score===-1)>=1);
+ let signal=long?'CONFIRMED LONG':short?'CONFIRMED SHORT':'DEVELOPING';
+ let reasons=[];
+ if(!m.gate)reasons.push('15m structure is not directional, so neither side can be confirmed.');
+ if(m.against)reasons.push('15m direction conflicts with '+m.context+'; treat any setup as countertrend.');
+ if(!flowValid)reasons.push('Live spot and futures trade-flow feeds are incomplete or stale.');
+ if(e.blocked)reasons.push('Execution gate is blocked by stale feeds or a spread above 5 bps.');
+ if(!long&&!short&&m.gate&&flowValid&&!e.blocked)reasons.push('The evidence does not meet the balanced confirmation threshold; wait for alignment.');
+ if(m.against)reasons.push('Higher-timeframe disagreement reduces conviction.');
+ if(p.crowded)reasons.push('Funding is elevated; crowded positioning is a caution, not a reversal signal.');
+ if(e.label==='Caution')reasons.push('Execution conditions are less favourable; avoid treating this as an ideal entry.');
+ if(e.blocked)signal='BLOCKED';
+ const explain='<strong>Assessment:</strong> '+signal+'. '+(m.label+' 15m; '+m.context+'. ')+
+ '<br><strong>Flow:</strong> '+flowLabel+'. Spot imbalance '+fmt(flow.s.ratio*100,1)+'%; futures imbalance '+fmt(flow.f.ratio*100,1)+'% over rolling 15m. '+
+ '<br><strong>Positioning:</strong> '+p.label+'. '+p.detail+'.'+
+ '<br><strong>Next:</strong> '+(m.score===1?'For longs, look for a 5m pullback/retest to hold; for shorts, wait for structure to turn.':m.score===-1?'For shorts, look for a 5m failed reclaim/retest; for longs, wait for structure to turn.':'Wait for a clean 15m break and retest.')+
+ '<br><strong>Invalidation:</strong> '+(m.score===1?'A loss of the latest 15m swing low weakens the bullish structure.':m.score===-1?'A reclaim of the latest 15m swing high weakens the bearish structure.':'A directional structure has not formed yet.')+
+ '<br><strong>Why wait / caution:</strong> '+(reasons.join(' ')||'No blocking condition detected. Confirmation is not a guarantee of follow-through.');
+ $(k+'Score').textContent=(directional>=0?'+':'')+fmt(directional,0)+' / 100';
+ $(k+'Meter').style.width=Math.min(100,Math.abs(directional))+'%';
+ $(k+'Structure').textContent=m.label+' · '+m.context;
+ $(k+'Flow').textContent=flowLabel;
+ $(k+'Position').textContent=p.label;
+ $(k+'Execution').textContent=e.label;
+ $(k+'Explain').innerHTML=explain;
+ const pill=$(k+'Signal');pill.textContent=signal;
+ pill.className='confirm-pill '+(signal==='CONFIRMED LONG'?'long':signal==='CONFIRMED SHORT'?'short':signal==='BLOCKED'?'block':'');
+ $(k+'DataState').textContent='Spot '+(flow.valid?'live':'stale')+' · Futures '+(x.lastFutures&&now()-x.lastFutures<90000?'live':'stale')+' · REST '+(x.lastRest?'loaded':'pending');
+ $(k+'Updated').textContent='Updated: '+new Date().toLocaleTimeString('en-SG',{timeZone:'Asia/Singapore',hour12:false});
+ return {signal,e};
+}
+async function json(url){const r=await fetch(url);if(!r.ok)throw Error('HTTP '+r.status);return r.json()}
+async function refresh(symbol){
+ const x=state[symbol],s=symbol;
+ try{
+ const [a,b,c,d,oi,fund,book,depth]=await Promise.all([
+ json('https://fapi.binance.com/fapi/v1/klines?symbol='+s+'&interval=15m&limit=100'),
+ json('https://fapi.binance.com/fapi/v1/klines?symbol='+s+'&interval=1h&limit=60'),
+ json('https://fapi.binance.com/fapi/v1/klines?symbol='+s+'&interval=5m&limit=100'),
+ json('https://fapi.binance.com/fapi/v1/klines?symbol='+s+'&interval=1m&limit=100'),
+ json('https://fapi.binance.com/futures/data/openInterestHist?symbol='+s+'&period=5m&limit=100'),
+ json('https://fapi.binance.com/fapi/v1/premiumIndex?symbol='+s),
+ json('https://fapi.binance.com/fapi/v1/ticker/bookTicker?symbol='+s),
+ json('https://fapi.binance.com/fapi/v1/depth?symbol='+s+'&limit=20')
+ ]);
+ const map=z=>z.map(v=>({t:+v[0],o:+v[1],h:+v[2],l:+v[3],c:+v[4],v:+v[5]}));
+ x.kl15=map(a);x.kl1h=map(b);x.kl5=map(c);x.kl1=map(d);
+ x.oi=oi.map(v=>({t:+v.timestamp,v:+v.sumOpenInterest})).filter(v=>v.v>0);
+ x.funding=+fund.lastFundingRate;x.markPrice=+fund.markPrice;x.basis=(+fund.markPrice/+fund.indexPrice-1)*10000;
+ x.bid=+book.bidPrice;x.ask=+book.askPrice;x.lastBook=now();
+ const bidDepth=depth.bids.slice(0,10).reduce((n,v)=>n+(+v[0])*(+v[1]),0),askDepth=depth.asks.slice(0,10).reduce((n,v)=>n+(+v[0])*(+v[1]),0);
+ x.depth=(bidDepth+askDepth)>0?(bidDepth-askDepth)/(bidDepth+askDepth):null;
+ x.lastRest=now();x.errors=[];
+ }catch(err){x.errors.push(err.message);x.errors=x.errors.slice(-3)}
+}
+let socket=null,retry=null,refreshTimer=null;
+function connect(){
+ if(socket){try{socket.close()}catch(e){}}
+ const urls=assets.flatMap(s=>{const l=s.toLowerCase();return ['wss://stream.binance.com:9443/ws/'+l+'@aggTrade','wss://fstream.binance.com/ws/'+l+'@aggTrade','wss://fstream.binance.com/ws/'+l+'@bookTicker']});
+ // Three independent streams per symbol avoid combined-stream naming ambiguity.
+ urls.forEach(url=>{const sym=assets.find(s=>url.toLowerCase().includes(s.toLowerCase()));if(!sym)return;const market=url.includes('stream.binance.com')?'spot':url.includes('@aggTrade')?'futures':'book';const w=new WebSocket(url);
+ w.onmessage=e=>{try{const d=JSON.parse(e.data),x=state[sym];if(market==='spot'||market==='futures')trade(sym,market,d);else{x.bid=+d.b;x.ask=+d.a;x.lastBook=now()}}catch(err){}};
+ w.onclose=()=>{setTimeout(()=>{try{const nw=new WebSocket(url);nw.onmessage=w.onmessage;nw.onclose=w.onclose}catch(e){}},4000)};
+ });
+ $('engineStatus').textContent='Connecting · Binance public feeds';
+}
+function tick(){
+ let all=true;
+ for(const s of assets){const r=evaluate(s);if(r.signal==='BLOCKED'||r.signal==='WARMING UP')all=false}
+ $('engineStatus').textContent=all?'Feeds active · assessments updating':'Feeds warming / one or more gates blocked';
+}
+assets.forEach(s=>refresh(s));
+connect();
+refreshTimer=setInterval(()=>{assets.forEach(s=>refresh(s));tick()},60000);
+setInterval(tick,5000);
+})();
+</script>
+</body></html>+fmt(stopPrice,2);
+ const risk=levelPrice!==null&&stopPrice!==null?Math.abs(levelPrice-stopPrice):null;
+ $(levelPrefix+'LevelRisk').textContent=risk===null?'—':'
+ const flowValid=flow.valid,flowScore=flowValid?((flow.s.ratio>0.08&&flow.f.ratio>0.08)?1:(flow.s.ratio<-.08&&flow.f.ratio<-.08)?-1:0):0;
+ const flowLabel=!flowValid?'Waiting for live spot + futures trades':flowScore===1?'Spot + futures buying':flowScore===-1?'Spot + futures selling':'Mixed / divergent flow';
+ const directional=(.35*m.score+.30*flowScore+.20*p.score)/.85*100;
+ const long=directional>=35&&m.score===1&&((flowScore===1)+(p.score===1)>=1);
+ const short=directional<=-35&&m.score===-1&&((flowScore===-1)+(p.score===-1)>=1);
+ let signal=long?'CONFIRMED LONG':short?'CONFIRMED SHORT':'DEVELOPING';
+ let reasons=[];
+ if(!m.gate)reasons.push('15m structure is not directional, so neither side can be confirmed.');
+ if(m.against)reasons.push('15m direction conflicts with '+m.context+'; treat any setup as countertrend.');
+ if(!flowValid)reasons.push('Live spot and futures trade-flow feeds are incomplete or stale.');
+ if(e.blocked)reasons.push('Execution gate is blocked by stale feeds or a spread above 5 bps.');
+ if(!long&&!short&&m.gate&&flowValid&&!e.blocked)reasons.push('The evidence does not meet the balanced confirmation threshold; wait for alignment.');
+ if(m.against)reasons.push('Higher-timeframe disagreement reduces conviction.');
+ if(p.crowded)reasons.push('Funding is elevated; crowded positioning is a caution, not a reversal signal.');
+ if(e.label==='Caution')reasons.push('Execution conditions are less favourable; avoid treating this as an ideal entry.');
+ if(e.blocked)signal='BLOCKED';
+ const explain='<strong>Assessment:</strong> '+signal+'. '+(m.label+' 15m; '+m.context+'. ')+
+ '<br><strong>Flow:</strong> '+flowLabel+'. Spot imbalance '+fmt(flow.s.ratio*100,1)+'%; futures imbalance '+fmt(flow.f.ratio*100,1)+'% over rolling 15m. '+
+ '<br><strong>Positioning:</strong> '+p.label+'. '+p.detail+'.'+
+ '<br><strong>Next:</strong> '+(m.score===1?'For longs, look for a 5m pullback/retest to hold; for shorts, wait for structure to turn.':m.score===-1?'For shorts, look for a 5m failed reclaim/retest; for longs, wait for structure to turn.':'Wait for a clean 15m break and retest.')+
+ '<br><strong>Invalidation:</strong> '+(m.score===1?'A loss of the latest 15m swing low weakens the bullish structure.':m.score===-1?'A reclaim of the latest 15m swing high weakens the bearish structure.':'A directional structure has not formed yet.')+
+ '<br><strong>Why wait / caution:</strong> '+(reasons.join(' ')||'No blocking condition detected. Confirmation is not a guarantee of follow-through.');
+ $(k+'Score').textContent=(directional>=0?'+':'')+fmt(directional,0)+' / 100';
+ $(k+'Meter').style.width=Math.min(100,Math.abs(directional))+'%';
+ $(k+'Structure').textContent=m.label+' · '+m.context;
+ $(k+'Flow').textContent=flowLabel;
+ $(k+'Position').textContent=p.label;
+ $(k+'Execution').textContent=e.label;
+ $(k+'Explain').innerHTML=explain;
+ const pill=$(k+'Signal');pill.textContent=signal;
+ pill.className='confirm-pill '+(signal==='CONFIRMED LONG'?'long':signal==='CONFIRMED SHORT'?'short':signal==='BLOCKED'?'block':'');
+ $(k+'DataState').textContent='Spot '+(flow.valid?'live':'stale')+' · Futures '+(x.lastFutures&&now()-x.lastFutures<90000?'live':'stale')+' · REST '+(x.lastRest?'loaded':'pending');
+ $(k+'Updated').textContent='Updated: '+new Date().toLocaleTimeString('en-SG',{timeZone:'Asia/Singapore',hour12:false});
+ return {signal,e};
+}
+async function json(url){const r=await fetch(url);if(!r.ok)throw Error('HTTP '+r.status);return r.json()}
+async function refresh(symbol){
+ const x=state[symbol],s=symbol;
+ try{
+ const [a,b,c,d,oi,fund,book,depth]=await Promise.all([
+ json('https://fapi.binance.com/fapi/v1/klines?symbol='+s+'&interval=15m&limit=100'),
+ json('https://fapi.binance.com/fapi/v1/klines?symbol='+s+'&interval=1h&limit=60'),
+ json('https://fapi.binance.com/fapi/v1/klines?symbol='+s+'&interval=5m&limit=100'),
+ json('https://fapi.binance.com/fapi/v1/klines?symbol='+s+'&interval=1m&limit=100'),
+ json('https://fapi.binance.com/futures/data/openInterestHist?symbol='+s+'&period=5m&limit=100'),
+ json('https://fapi.binance.com/fapi/v1/premiumIndex?symbol='+s),
+ json('https://fapi.binance.com/fapi/v1/ticker/bookTicker?symbol='+s),
+ json('https://fapi.binance.com/fapi/v1/depth?symbol='+s+'&limit=20')
+ ]);
+ const map=z=>z.map(v=>({t:+v[0],o:+v[1],h:+v[2],l:+v[3],c:+v[4],v:+v[5]}));
+ x.kl15=map(a);x.kl1h=map(b);x.kl5=map(c);x.kl1=map(d);
+ x.oi=oi.map(v=>({t:+v.timestamp,v:+v.sumOpenInterest})).filter(v=>v.v>0);
+ x.funding=+fund.lastFundingRate;x.markPrice=+fund.markPrice;x.basis=(+fund.markPrice/+fund.indexPrice-1)*10000;
+ x.bid=+book.bidPrice;x.ask=+book.askPrice;x.lastBook=now();
+ const bidDepth=depth.bids.slice(0,10).reduce((n,v)=>n+(+v[0])*(+v[1]),0),askDepth=depth.asks.slice(0,10).reduce((n,v)=>n+(+v[0])*(+v[1]),0);
+ x.depth=(bidDepth+askDepth)>0?(bidDepth-askDepth)/(bidDepth+askDepth):null;
+ x.lastRest=now();x.errors=[];
+ }catch(err){x.errors.push(err.message);x.errors=x.errors.slice(-3)}
+}
+let socket=null,retry=null,refreshTimer=null;
+function connect(){
+ if(socket){try{socket.close()}catch(e){}}
+ const urls=assets.flatMap(s=>{const l=s.toLowerCase();return ['wss://stream.binance.com:9443/ws/'+l+'@aggTrade','wss://fstream.binance.com/ws/'+l+'@aggTrade','wss://fstream.binance.com/ws/'+l+'@bookTicker']});
+ // Three independent streams per symbol avoid combined-stream naming ambiguity.
+ urls.forEach(url=>{const sym=assets.find(s=>url.toLowerCase().includes(s.toLowerCase()));if(!sym)return;const market=url.includes('stream.binance.com')?'spot':url.includes('@aggTrade')?'futures':'book';const w=new WebSocket(url);
+ w.onmessage=e=>{try{const d=JSON.parse(e.data),x=state[sym];if(market==='spot'||market==='futures')trade(sym,market,d);else{x.bid=+d.b;x.ask=+d.a;x.lastBook=now()}}catch(err){}};
+ w.onclose=()=>{setTimeout(()=>{try{const nw=new WebSocket(url);nw.onmessage=w.onmessage;nw.onclose=w.onclose}catch(e){}},4000)};
+ });
+ $('engineStatus').textContent='Connecting · Binance public feeds';
+}
+function tick(){
+ let all=true;
+ for(const s of assets){const r=evaluate(s);if(r.signal==='BLOCKED'||r.signal==='WARMING UP')all=false}
+ $('engineStatus').textContent=all?'Feeds active · assessments updating':'Feeds warming / one or more gates blocked';
+}
+assets.forEach(s=>refresh(s));
+connect();
+refreshTimer=setInterval(()=>{assets.forEach(s=>refresh(s));tick()},60000);
+setInterval(tick,5000);
+})();
+</script>
+</body></html>+fmt(risk,2)+' · '+fmt(risk/levelPrice*100,2)+'%';
+ $(levelPrefix+'LevelNote').textContent=e.blocked?'Entry disabled: execution/data gate is blocked.':stopPrice===null?'No directional 15m structure or confirmed swing level; no stop can be calculated.':'Structural reference only. '+(m.score===1?'Bullish structure; stop is latest 15m swing low.':'Bearish structure; stop is latest 15m swing high.')+' Wait for confirmation and a valid 5m setup.';
+ const flowValid=flow.valid,flowScore=flowValid?((flow.s.ratio>0.08&&flow.f.ratio>0.08)?1:(flow.s.ratio<-.08&&flow.f.ratio<-.08)?-1:0):0;
+ const flowLabel=!flowValid?'Waiting for live spot + futures trades':flowScore===1?'Spot + futures buying':flowScore===-1?'Spot + futures selling':'Mixed / divergent flow';
+ const directional=(.35*m.score+.30*flowScore+.20*p.score)/.85*100;
+ const long=directional>=35&&m.score===1&&((flowScore===1)+(p.score===1)>=1);
+ const short=directional<=-35&&m.score===-1&&((flowScore===-1)+(p.score===-1)>=1);
+ let signal=long?'CONFIRMED LONG':short?'CONFIRMED SHORT':'DEVELOPING';
+ let reasons=[];
+ if(!m.gate)reasons.push('15m structure is not directional, so neither side can be confirmed.');
+ if(m.against)reasons.push('15m direction conflicts with '+m.context+'; treat any setup as countertrend.');
+ if(!flowValid)reasons.push('Live spot and futures trade-flow feeds are incomplete or stale.');
+ if(e.blocked)reasons.push('Execution gate is blocked by stale feeds or a spread above 5 bps.');
+ if(!long&&!short&&m.gate&&flowValid&&!e.blocked)reasons.push('The evidence does not meet the balanced confirmation threshold; wait for alignment.');
+ if(m.against)reasons.push('Higher-timeframe disagreement reduces conviction.');
+ if(p.crowded)reasons.push('Funding is elevated; crowded positioning is a caution, not a reversal signal.');
+ if(e.label==='Caution')reasons.push('Execution conditions are less favourable; avoid treating this as an ideal entry.');
+ if(e.blocked)signal='BLOCKED';
+ const explain='<strong>Assessment:</strong> '+signal+'. '+(m.label+' 15m; '+m.context+'. ')+
+ '<br><strong>Flow:</strong> '+flowLabel+'. Spot imbalance '+fmt(flow.s.ratio*100,1)+'%; futures imbalance '+fmt(flow.f.ratio*100,1)+'% over rolling 15m. '+
+ '<br><strong>Positioning:</strong> '+p.label+'. '+p.detail+'.'+
+ '<br><strong>Next:</strong> '+(m.score===1?'For longs, look for a 5m pullback/retest to hold; for shorts, wait for structure to turn.':m.score===-1?'For shorts, look for a 5m failed reclaim/retest; for longs, wait for structure to turn.':'Wait for a clean 15m break and retest.')+
+ '<br><strong>Invalidation:</strong> '+(m.score===1?'A loss of the latest 15m swing low weakens the bullish structure.':m.score===-1?'A reclaim of the latest 15m swing high weakens the bearish structure.':'A directional structure has not formed yet.')+
+ '<br><strong>Why wait / caution:</strong> '+(reasons.join(' ')||'No blocking condition detected. Confirmation is not a guarantee of follow-through.');
+ $(k+'Score').textContent=(directional>=0?'+':'')+fmt(directional,0)+' / 100';
+ $(k+'Meter').style.width=Math.min(100,Math.abs(directional))+'%';
+ $(k+'Structure').textContent=m.label+' · '+m.context;
+ $(k+'Flow').textContent=flowLabel;
+ $(k+'Position').textContent=p.label;
+ $(k+'Execution').textContent=e.label;
+ $(k+'Explain').innerHTML=explain;
+ const pill=$(k+'Signal');pill.textContent=signal;
+ pill.className='confirm-pill '+(signal==='CONFIRMED LONG'?'long':signal==='CONFIRMED SHORT'?'short':signal==='BLOCKED'?'block':'');
+ $(k+'DataState').textContent='Spot '+(flow.valid?'live':'stale')+' · Futures '+(x.lastFutures&&now()-x.lastFutures<90000?'live':'stale')+' · REST '+(x.lastRest?'loaded':'pending');
+ $(k+'Updated').textContent='Updated: '+new Date().toLocaleTimeString('en-SG',{timeZone:'Asia/Singapore',hour12:false});
+ return {signal,e};
+}
+async function json(url){const r=await fetch(url);if(!r.ok)throw Error('HTTP '+r.status);return r.json()}
+async function refresh(symbol){
+ const x=state[symbol],s=symbol;
+ try{
+ const [a,b,c,d,oi,fund,book,depth]=await Promise.all([
+ json('https://fapi.binance.com/fapi/v1/klines?symbol='+s+'&interval=15m&limit=100'),
+ json('https://fapi.binance.com/fapi/v1/klines?symbol='+s+'&interval=1h&limit=60'),
+ json('https://fapi.binance.com/fapi/v1/klines?symbol='+s+'&interval=5m&limit=100'),
+ json('https://fapi.binance.com/fapi/v1/klines?symbol='+s+'&interval=1m&limit=100'),
+ json('https://fapi.binance.com/futures/data/openInterestHist?symbol='+s+'&period=5m&limit=100'),
+ json('https://fapi.binance.com/fapi/v1/premiumIndex?symbol='+s),
+ json('https://fapi.binance.com/fapi/v1/ticker/bookTicker?symbol='+s),
+ json('https://fapi.binance.com/fapi/v1/depth?symbol='+s+'&limit=20')
+ ]);
+ const map=z=>z.map(v=>({t:+v[0],o:+v[1],h:+v[2],l:+v[3],c:+v[4],v:+v[5]}));
+ x.kl15=map(a);x.kl1h=map(b);x.kl5=map(c);x.kl1=map(d);
+ x.oi=oi.map(v=>({t:+v.timestamp,v:+v.sumOpenInterest})).filter(v=>v.v>0);
+ x.funding=+fund.lastFundingRate;x.markPrice=+fund.markPrice;x.basis=(+fund.markPrice/+fund.indexPrice-1)*10000;
  x.bid=+book.bidPrice;x.ask=+book.askPrice;x.lastBook=now();
  const bidDepth=depth.bids.slice(0,10).reduce((n,v)=>n+(+v[0])*(+v[1]),0),askDepth=depth.asks.slice(0,10).reduce((n,v)=>n+(+v[0])*(+v[1]),0);
  x.depth=(bidDepth+askDepth)>0?(bidDepth-askDepth)/(bidDepth+askDepth):null;
