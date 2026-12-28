@@ -311,7 +311,7 @@ function positioning(x){
  const a=x.oi;if(a.length<13)return {score:0,label:'Warming up',detail:'OI history unavailable'};
  const last=a[a.length-1].v,at15=a[Math.max(0,a.length-4)].v,at1h=a[Math.max(0,a.length-13)].v;
  const p15=at15?(last/at15-1)*100:0,p1h=at1h?(last/at1h-1)*100:0;
- const price15=x.kl15.length>1?(+x.kl15.at(-1).c/+x.kl15.at(-2).o-1)*100:0;
+ const price15=x.kl15.length>1?(+x.kl15.at(-1).c/+x.kl15.at(-2).c-1)*100:0;
  let score=0,label='Mixed positioning';
  if(price15>0.05&&p15>0.05){score=1;label='Expansion with rising price'}
  else if(price15<-.05&&p15>.05){score=-1;label='Expansion with falling price'}
