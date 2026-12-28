@@ -104,6 +104,13 @@ button:hover{background:#E5E5E1;border-color:#888D92}
 .chart-buttons button.active{background:#E3E3DF;border-color:#8B8F94;color:#202124}
 td{border-bottom-color:#E7E7E3}
 .notice{background:#FAF4E8;border-color:#E5D8B9;color:#76571D}
+</style><style>
+/* Compact trading-terminal typography */
+:root{font-family:Arial,Helvetica,sans-serif}
+html,body,button,input,select,textarea{font-family:Arial,Helvetica,sans-serif}
+body{font-size:13px;letter-spacing:0}
+.title{font-family:Arial,Helvetica,sans-serif;letter-spacing:-.025em}
+.big,.value,.confirm-score,td{font-variant-numeric:tabular-nums}
 </style></head>
 <body><main>
 <header class="top"><div><div class="eyebrow">Market intelligence / risk layer</div><div class="title">BTC Adaptive Risk Monitor</div><div class="sub">BTC/USDT · Spot market microstructure · Live public market data</div></div><div class="status"><span id="dot" class="dot"></span><span id="connection">Connecting to Binance…</span><span id="updated"></span></div></header>
@@ -219,7 +226,7 @@ $('reconnect').addEventListener('click',connect);preloadSpotHistory().finally(co
 (()=> {
  const $=id=>document.getElementById(id);
  if(!window.LightweightCharts){$('futuresStatus').textContent='Chart library unavailable';return}
- const LC=window.LightweightCharts, sgDate=t=>new Intl.DateTimeFormat('en-SG',{timeZone:'Asia/Singapore',day:'2-digit',month:'short',year:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date((typeof t==='number'?t:Date.UTC(t.year,t.month-1,t.day)/1000)*1000)), sgTick=t=>new Intl.DateTimeFormat('en-SG',{timeZone:'Asia/Singapore',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date((typeof t==='number'?t:Date.UTC(t.year,t.month-1,t.day)/1000)*1000)), common={layout:{background:{type:'solid',color:'#FFFFFF'},textColor:'#686B70'},localization:{locale:'en-SG',timeFormatter:sgDate},grid:{vertLines:{color:'#E7E7E3'},horzLines:{color:'#E7E7E3'}},rightPriceScale:{borderColor:'#D8D8D3'},timeScale:{borderColor:'#D8D8D3',timeVisible:true,secondsVisible:false,tickMarkFormatter:sgTick},crosshair:{mode:LC.CrosshairMode.Normal}};
+ const LC=window.LightweightCharts, sgDate=t=>new Intl.DateTimeFormat('en-SG',{timeZone:'Asia/Singapore',day:'2-digit',month:'short',year:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date((typeof t==='number'?t:Date.UTC(t.year,t.month-1,t.day)/1000)*1000)), sgTick=t=>new Intl.DateTimeFormat('en-SG',{timeZone:'Asia/Singapore',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date((typeof t==='number'?t:Date.UTC(t.year,t.month-1,t.day)/1000)*1000)), common={layout:{background:{type:'solid',color:'#FFFFFF'},textColor:'#686B70',fontFamily:'Arial, Helvetica, sans-serif',fontSize:12},localization:{locale:'en-SG',timeFormatter:sgDate},grid:{vertLines:{color:'#E7E7E3'},horzLines:{color:'#E7E7E3'}},rightPriceScale:{borderColor:'#D8D8D3'},timeScale:{borderColor:'#D8D8D3',timeVisible:true,secondsVisible:false,tickMarkFormatter:sgTick},crosshair:{mode:LC.CrosshairMode.Normal}};
  const priceChart=LC.createChart($('priceChart'),{...common,width:$('priceChart').clientWidth,height:$('priceChart').clientHeight, rightPriceScale:{borderColor:'#D8D8D3',scaleMargins:{top:.06,bottom:.32}},timeScale:{borderColor:'#D8D8D3',timeVisible:true,secondsVisible:false,tickMarkFormatter:sgTick}});
  const candles=priceChart.addCandlestickSeries({upColor:'#35d39a',downColor:'#ff6b78',borderUpColor:'#35d39a',borderDownColor:'#ff6b78',wickUpColor:'#35d39a',wickDownColor:'#ff6b78'});
  const volumes=priceChart.addHistogramSeries({priceFormat:{type:'volume'},priceScaleId:'volume',lastValueVisible:false,priceLineVisible:false});
