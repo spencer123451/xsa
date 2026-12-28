@@ -43,6 +43,27 @@ def structure(k15, k1h):
     hdir = 1 if h_now > h_old else -1 if h_now < h_old else 0
     return direction, hdir, "15m pivots and 1h close trend"
 
+def breakout_confirmation(symbol, direction, k15):
+    # Require a completed 5m candle to break the latest confirmed 15m swing level.
+    k5 = api(BASE, "/fapi/v1/klines", {"symbol": symbol, "interval": "5m", "limit": 30})
+    k15_closed = [x for x in k15 if int(x[6]) < NOW]
+    k5_closed = [x for x in k5 if int(x[6]) < NOW]
+    if len(k15_closed) < 10 or len(k5_closed) < 4:
+        return False, None, "Insufficient closed candles for breakout check"
+    highs = pivots(k15_closed, 2, True)
+    lows = pivots(k15_closed, 3, False)
+    closes = [float(x[4]) for x in k5_closed]
+    recent = range(max(1, len(closes) - 3), len(closes))
+    if direction == 1 and highs:
+        level = highs[-1]
+        crossed = any(closes[i-1] <= level and closes[i] > level for i in recent)
+        return closes[-1] > level and crossed, level, "5m close above latest 15m swing high"
+    if direction == -1 and lows:
+        level = lows[-1]
+        crossed = any(closes[i-1] >= level and closes[i] < level for i in recent)
+        return closes[-1] < level and crossed, level, "5m close below latest 15m swing low"
+    return False, None, "No confirmed 15m swing level"
+    
 def oi_position(symbol, k15):
     rows = api(BASE, "/futures/data/openInterestHist", {"symbol": symbol, "period": "5m", "limit": 100})
     if len(rows) < 13: return 0
@@ -137,9 +158,14 @@ def leverage_metrics(symbol, spot_flow_60s):
             "volume_ratio": volume_ratio, "trend_15m": trend, "flow_60s": spot_flow_60s}
 
 def check(symbol):
-    k15, k1h = klines(symbol, "15m", 100), klines(symbol, "1h", 60)
+    k15_raw, k1h_raw = klines(symbol, "15m", 100), klines(symbol, "1h", 60)
+    k15 = [x for x in k15_raw if int(x[6]) < NOW]
+    k1h = [x for x in k1h_raw if int(x[6]) < NOW]
     direction, hdir, _ = structure(k15, k1h)
     if not direction or direction != hdir:
+        return None
+    breakout_ok, breakout_level, breakout_text = breakout_confirmation(symbol, direction, k15_raw)
+    if not breakout_ok:
         return None
     position = oi_position(symbol, k15)
     spot_data = trade_flow(SPOT, "/api/v3/aggTrades", symbol)
@@ -158,7 +184,8 @@ def check(symbol):
     if spread_bps > 5: return None
     risk = leverage_metrics(symbol, spot_data["imbalance_60s"])
     return {"side": side, "score": round(score), "price": risk["price"], "vol15": risk["vol15"],
-            "leverage": risk["leverage"], "spread_bps": round(spread_bps, 2),
+            "breakout_level": breakout_level, "breakout_text": breakout_text,
+            "leverage": risk["leverage"], "oi_support": position == (1 if side == "LONG" else -1), "spread_bps": round(spread_bps, 2),
             "spot_flow": round(spot_flow * 100, 1), "futures_flow": round(fut_flow * 100, 1)}
 
 def send(text):
