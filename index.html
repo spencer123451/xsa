@@ -136,6 +136,19 @@ button:hover{background:#292E33!important;border-color:#69737D!important}
 .chart-buttons button.active{background:#343B42!important;border-color:#77818B!important;color:#FFFFFF!important}
 td{border-bottom-color:#25292D!important}
 .notice{background:#292216!important;border-color:#66502A!important;color:#E7C98E!important}
+
+/* Hard override: remove every blue-tinted box/surface */
+:root{--blue:#929BA5!important;--bg:#090A0C!important;--panel:#111315!important;--line:#25292D!important}
+body{background:#090A0C!important}
+.card,.trading-card,.confirm-wrap,.confirm-asset,.confirm-layer,.confirm-detail,
+.metric,.price,.wide,.side,.half,.chart-box,.chart-wrap,.chart-container,
+.panel,.panel-box,.metric-card,.stat-card,.section-card{
+ background:#111315!important;background-image:none!important;border-color:#25292D!important;color:#E6E8EB!important
+}
+.confirm-asset{background:#171A1D!important}
+.confirm-layer,.confirm-detail{background:#0D0F11!important}
+.status,.tag,button,.chart-buttons button{background:#202428!important;border-color:#3A4148!important;color:#E6E8EB!important}
+.chart-buttons button.active{background:#34383D!important;border-color:#737C85!important;color:#fff!important}
 </style></head>
 <body><main>
 <header class="top"><div><div class="eyebrow">Market intelligence / risk layer</div><div class="title">BTC Adaptive Risk Monitor</div><div class="sub">BTC/USDT · Spot market microstructure · Live public market data</div></div><div class="status"><span id="dot" class="dot"></span><span id="connection">Connecting to Binance…</span><span id="updated"></span></div></header>
