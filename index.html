@@ -33,6 +33,37 @@ button{background:#1b2a42;color:var(--text);border:1px solid var(--line);padding
 </head>
 <body><main>
 <header class="top"><div><div class="eyebrow">Market intelligence / risk layer</div><div class="title">BTC Adaptive Risk Monitor</div><div class="sub">BTC/USDT · Spot market microstructure · Live public market data</div></div><div class="status"><span id="dot" class="dot"></span><span id="connection">Connecting to Binance…</span><span id="updated"></span></div></header>
+<section class="confirm-wrap" id="confirmationEngine">
+ <div class="cardhead"><div><div class="eyebrow">Intraday decision support</div><div class="title" style="font-size:22px">Trade suggestions</div><div class="sub">BTC & ETH · 15m structure · 1h context · 5m setup</div></div><span class="tag" id="engineStatus">Initialising feeds…</span></div>
+ <div class="confirm-grid">
+  <article class="confirm-asset" id="confirmBTC">
+   <div class="confirm-top"><strong>BTCUSDT</strong><span class="confirm-pill" id="btcSignal">WARMING UP</span></div>
+   <div class="confirm-score" id="btcScore">—</div><div class="confirm-bar"><span id="btcMeter" style="width:0"></span></div>
+   <div class="confirm-layers">
+    <div class="confirm-layer"><span class="label">15m structure</span><b id="btcStructure">Waiting</b></div>
+    <div class="confirm-layer"><span class="label">Order flow</span><b id="btcFlow">Waiting</b></div>
+    <div class="confirm-layer"><span class="label">Futures positioning</span><b id="btcPosition">Waiting</b></div>
+    <div class="confirm-layer"><span class="label">Execution</span><b id="btcExecution">Waiting</b></div>
+   </div>
+   <div class="confirm-detail" id="btcExplain">Collecting market data.</div>
+   <div class="confirm-meta"><span id="btcDataState">Data: pending</span><span id="btcUpdated">Updated: —</span></div>
+  </article>
+  <article class="confirm-asset" id="confirmETH">
+   <div class="confirm-top"><strong>ETHUSDT</strong><span class="confirm-pill" id="ethSignal">WARMING UP</span></div>
+   <div class="confirm-score" id="ethScore">—</div><div class="confirm-bar"><span id="ethMeter" style="width:0"></span></div>
+   <div class="confirm-layers">
+    <div class="confirm-layer"><span class="label">15m structure</span><b id="ethStructure">Waiting</b></div>
+    <div class="confirm-layer"><span class="label">Order flow</span><b id="ethFlow">Waiting</b></div>
+    <div class="confirm-layer"><span class="label">Futures positioning</span><b id="ethPosition">Waiting</b></div>
+    <div class="confirm-layer"><span class="label">Execution</span><b id="ethExecution">Waiting</b></div>
+   </div>
+   <div class="confirm-detail" id="ethExplain">Collecting market data.</div>
+   <div class="confirm-meta"><span id="ethDataState">Data: pending</span><span id="ethUpdated">Updated: —</span></div>
+  </article>
+ </div>
+ <div class="footer">Directional score = normalized structure (35%), order flow (30%) and positioning (20%). Execution (15%) is a separate quality gate, not a directional vote. Spot/futures CVD is accumulated from live trades since this page was opened; it is not historical CVD.</div>
+</section>
+
 <section class="grid">
  <div class="section-heading">Market snapshot</div>
 <div class="card price"><div class="label">Bitcoin spot price · BTC/USDT</div><div class="big" id="price">—</div><div class="change" id="daychange">Waiting for ticker…</div><div class="chart-stat" style="margin-top:13px"><span>O <b id="btcOpen">—</b></span><span>H <b id="btcHigh">—</b></span><span>L <b id="btcLow">—</b></span><span>C <b id="btcClose">—</b></span></div></div>
@@ -73,36 +104,7 @@ button{background:#1b2a42;color:var(--text);border:1px solid var(--line);padding
  <div class="chart-caption">Open interest is the outstanding quantity of futures contracts, not spot volume. Historical series is available at 5-minute intervals; the latest reading is refreshed from Binance's current open-interest endpoint.</div>
 </section>
 
-<section class="confirm-wrap" id="confirmationEngine">
- <div class="cardhead"><div><div class="eyebrow">Intraday decision support</div><div class="title" style="font-size:22px">Intraday confirmation engine</div><div class="sub">Balanced · 15m primary · 1h context · 5m setup · 1m timing</div></div><span class="tag" id="engineStatus">Initialising feeds…</span></div>
- <div class="confirm-grid">
-  <article class="confirm-asset" id="confirmBTC">
-   <div class="confirm-top"><strong>BTCUSDT</strong><span class="confirm-pill" id="btcSignal">WARMING UP</span></div>
-   <div class="confirm-score" id="btcScore">—</div><div class="confirm-bar"><span id="btcMeter" style="width:0"></span></div>
-   <div class="confirm-layers">
-    <div class="confirm-layer"><span class="label">15m structure</span><b id="btcStructure">Waiting</b></div>
-    <div class="confirm-layer"><span class="label">Order flow</span><b id="btcFlow">Waiting</b></div>
-    <div class="confirm-layer"><span class="label">Futures positioning</span><b id="btcPosition">Waiting</b></div>
-    <div class="confirm-layer"><span class="label">Execution</span><b id="btcExecution">Waiting</b></div>
-   </div>
-   <div class="confirm-detail" id="btcExplain">Collecting market data.</div>
-   <div class="confirm-meta"><span id="btcDataState">Data: pending</span><span id="btcUpdated">Updated: —</span></div>
-  </article>
-  <article class="confirm-asset" id="confirmETH">
-   <div class="confirm-top"><strong>ETHUSDT</strong><span class="confirm-pill" id="ethSignal">WARMING UP</span></div>
-   <div class="confirm-score" id="ethScore">—</div><div class="confirm-bar"><span id="ethMeter" style="width:0"></span></div>
-   <div class="confirm-layers">
-    <div class="confirm-layer"><span class="label">15m structure</span><b id="ethStructure">Waiting</b></div>
-    <div class="confirm-layer"><span class="label">Order flow</span><b id="ethFlow">Waiting</b></div>
-    <div class="confirm-layer"><span class="label">Futures positioning</span><b id="ethPosition">Waiting</b></div>
-    <div class="confirm-layer"><span class="label">Execution</span><b id="ethExecution">Waiting</b></div>
-   </div>
-   <div class="confirm-detail" id="ethExplain">Collecting market data.</div>
-   <div class="confirm-meta"><span id="ethDataState">Data: pending</span><span id="ethUpdated">Updated: —</span></div>
-  </article>
- </div>
- <div class="footer">Directional score = normalized structure (35%), order flow (30%) and positioning (20%). Execution (15%) is a separate quality gate, not a directional vote. Spot/futures CVD is accumulated from live trades since this page was opened; it is not historical CVD.</div>
-</section>
+
 <details class="notice"><summary><b>About this monitor & risk limitations</b></summary><p>This is an experimental, read-only market monitor. The leverage ceiling is a research heuristic, not a recommendation to use leverage. It does not place trades or manage positions and does not account for liquidation, fees, funding, slippage or portfolio risk. Market data is supplied by Binance public streams.</p></details>
 <div class="footer">Binance public data · Read-only · No API keys required <span style="float:right"><button id="reconnect">Reconnect feed</button></span></div>
 </main>
