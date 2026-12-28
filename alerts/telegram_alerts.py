@@ -161,12 +161,11 @@ def check(symbol):
     k15_raw, k1h_raw = klines(symbol, "15m", 100), klines(symbol, "1h", 60)
     k15 = [x for x in k15_raw if int(x[6]) < NOW]
     k1h = [x for x in k1h_raw if int(x[6]) < NOW]
-    direction, hdir, _ = structure(k15, k1h)
-    if not direction or direction != hdir:
+    structure_dir, hdir, _ = structure(k15, k1h)
+    direction = structure_dir or hdir
+    if direction == 0:
         return None
     breakout_ok, breakout_level, breakout_text = breakout_confirmation(symbol, direction, k15_raw)
-    if not breakout_ok:
-        return None
     position = oi_position(symbol, k15)
     spot_data = trade_flow(SPOT, "/api/v3/aggTrades", symbol)
     fut_data = trade_flow(BASE, "/fapi/v1/aggTrades", symbol)
@@ -174,20 +173,19 @@ def check(symbol):
         return None
     spot_flow, fut_flow = spot_data["imbalance"], fut_data["imbalance"]
     flow = 1 if spot_flow > .08 and fut_flow > .08 else -1 if spot_flow < -.08 and fut_flow < -.08 else 0
-    score = (0.35 * direction + 0.30 * flow + 0.20 * position) / 0.85 * 100
-    side = "LONG" if score >= 55 and direction == 1 and (flow == 1 or position == 1) else "SHORT" if score <= -55 and direction == -1 and (flow == -1 or position == -1) else None
-    if not side: return None
-    book = api(BASE, "/fapi/v1/ticker/bookTicker", {"symbol": symbol})
-    bid, ask = float(book["bidPrice"]), float(book["askPrice"])
-    mid = (bid + ask) / 2
-    spread_bps = (ask - bid) / mid * 10_000 if mid else 999
-    if spread_bps > 5: return None
+    checks = {"15m_structure": structure_dir == direction, "1h_trend": hdir == direction,
+              "5m_breakout": breakout_ok, "positioning_flow": flow == direction or position == direction}
+    passed = sum(checks.values())
+    if passed < 3:
+        return None
+    side = "LONG" if direction == 1 else "SHORT"
+    score = direction * round(passed / 4 * 100)
     risk = leverage_metrics(symbol, spot_data["imbalance_60s"])
-    return {"side": side, "score": round(score), "price": risk["price"], "vol15": risk["vol15"],
-            "breakout_level": breakout_level, "breakout_text": breakout_text,
-            "leverage": risk["leverage"], "oi_support": position == (1 if side == "LONG" else -1), "spread_bps": round(spread_bps, 2),
-            "spot_flow": round(spot_flow * 100, 1), "futures_flow": round(fut_flow * 100, 1)}
-
+    return {"side": side, "score": score, "checks_passed": passed, "checks": checks,
+            "price": risk["price"], "vol15": risk["vol15"], "breakout_level": breakout_level,
+            "breakout_text": breakout_text, "leverage": risk["leverage"],
+            "oi_support": position == direction, "spot_flow": round(spot_flow * 100, 1),
+            "futures_flow": round(fut_flow * 100, 1)}
 def send(text):
     payload = json.dumps({"chat_id": CHAT_ID, "text": text, "disable_web_page_preview": True}).encode()
     req = urllib.request.Request("https://api.telegram.org/bot" + TOKEN + "/sendMessage",
@@ -224,7 +222,6 @@ def main():
                     f"Price: ${result['price']:,.2f}\n"
                     f"15m realised volatility: {result['vol15']:.1f}% annualised\n"
                     f"Model leverage ceiling: {result['leverage']:.1f}x (5x–40x heuristic)\n"
-                    f"Spread: {result['spread_bps']:.2f} bps\n"
                     f"Signal only — leverage is a risk ceiling, not an entry instruction."
                 )
     for msg in messages: send(msg)
