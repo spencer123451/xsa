@@ -59,7 +59,31 @@ body{background:radial-gradient(ellipse at 50% -18%,#292D32 0,transparent 48%),#
 button{background:#292E34;border-color:#424950}
 .chart-buttons button.active{background:#3A424B;border-color:#A0AAB5;color:#fff}
 </style>
-</head>
+<style>
+/* Bright light trading-dashboard theme */
+:root{color-scheme:light;--bg:#EEF2F6;--panel:#FFFFFF;--line:#D5DDE7;--muted:#64748B;--text:#172334;--green:#13865D;--red:#D64555;--amber:#A66A08;--blue:#3976C6}
+body{background:linear-gradient(135deg,#F7F9FC 0%,#E8EEF5 55%,#F4F6F9 100%);color:#172334}
+.title,.big,.value,.regime,.confirm-score{color:#172334}
+.status{background:#FFFFFF;border-color:#D5DDE7;color:#64748B}
+.card,.trading-card{background:#FFFFFF;border:1px solid #D5DDE7;box-shadow:0 5px 18px #26364A12}
+.confirm-wrap{background:linear-gradient(135deg,#FFFFFF 0%,#F4F7FB 100%);border:1px solid #CCD6E2;box-shadow:0 8px 24px #26364A16}
+.confirm-asset{background:#FFFFFF;border:1px solid #D5DDE7}
+.confirm-layer{background:#F3F6FA;border:1px solid #DCE3EC}
+.confirm-detail{background:#F1F5F9;border-left-color:#3976C6;color:#334155}
+.confirm-pill{background:#EEF2F6;color:#475569;border-color:#CBD5E1}
+.confirm-pill.long{background:#E5F6EE;color:#08734C;border-color:#9BD8BA}
+.confirm-pill.short{background:#FDECEE;color:#B42332;border-color:#F2B7BE}
+.confirm-pill.block{background:#FFF5DF;color:#946200;border-color:#EBD39A}
+.label,.sub,.change,.explain,.chart-caption,.chart-stat,.footer,.section-heading{color:#64748B}
+.tag{background:#F3F6FA;border-color:#D5DDE7;color:#64748B}
+.flow-track,.meter,.confirm-bar{background:#E2E8F0}
+button{background:#E9EEF5;color:#243449;border:1px solid #CBD5E1}
+button:hover{background:#DCE6F2;border-color:#3976C6}
+.chart-buttons button.active{background:#DCEAFE;border-color:#3976C6;color:#174A8B}
+td{border-bottom-color:#E5EAF0}
+.notice{background:#FFF7E6;border-color:#E8D19A;color:#805B13}
+.footer{color:#718096}
+</style></head>
 <body><main>
 <header class="top"><div><div class="eyebrow">Market intelligence / risk layer</div><div class="title">BTC Adaptive Risk Monitor</div><div class="sub">BTC/USDT · Spot market microstructure · Live public market data</div></div><div class="status"><span id="dot" class="dot"></span><span id="connection">Connecting to Binance…</span><span id="updated"></span></div></header>
 
