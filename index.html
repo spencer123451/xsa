@@ -30,9 +30,31 @@ button{background:#1b2a42;color:var(--text);border:1px solid var(--line);padding
 @media(max-width:760px){.chart-wrap{height:370px;min-height:340px}.oi-wrap{height:190px}}
 </style>
 
+
+<style>
+/* Trade confirmation panel */
+.confirm-wrap{grid-column:span 12;margin:2px 0 8px;padding:20px;background:linear-gradient(145deg,#142239 0%,#0e1726 72%);border:1px solid #304563;border-radius:18px;box-shadow:0 14px 38px #0003;min-width:0}
+.confirm-wrap .cardhead{margin-bottom:16px}.confirm-wrap .title{margin:3px 0 2px}.confirm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.confirm-asset{min-width:0;padding:17px;border:1px solid #2a3b55;border-radius:13px;background:linear-gradient(150deg,#17263b,#101a2a)}
+.confirm-top{display:flex;align-items:center;justify-content:space-between;gap:10px}.confirm-top strong{font-size:13px;letter-spacing:.08em}
+.confirm-pill{display:inline-flex;align-items:center;border:1px solid #46536a;border-radius:99px;padding:5px 10px;color:#b9c5d8;background:#202d40;font-size:10px;font-weight:800;letter-spacing:.07em;white-space:nowrap}
+.confirm-pill.long{color:#63e0b2;border-color:#276b58;background:#12372f}.confirm-pill.short{color:#ff929c;border-color:#79404a;background:#3b2029}.confirm-pill.block{color:#ffd17a;border-color:#725a2d;background:#352b19}
+.confirm-score{font-size:31px;font-weight:780;letter-spacing:-.04em;font-variant-numeric:tabular-nums;margin:13px 0 7px}.confirm-bar{height:6px;border-radius:20px;background:#29384e;overflow:hidden}.confirm-bar span{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#688fd0,#65d7b0);transition:width .25s}
+.confirm-layers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:16px}.confirm-layer{padding:10px 11px;border:1px solid #26364d;border-radius:9px;background:#111d2d;min-width:0}.confirm-layer .label{display:block;font-size:9px;letter-spacing:.09em}.confirm-layer b{display:block;margin-top:4px;font-size:12px;line-height:1.35;overflow-wrap:anywhere}
+.confirm-detail{margin-top:13px;padding:11px 12px;border-left:2px solid #668bc5;background:#101b2b;border-radius:0 8px 8px 0;color:#b8c6da;font-size:12px;line-height:1.55}.confirm-meta{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:10px;color:#788ba7;font-size:10px}.confirm-wrap>.footer{margin-top:14px;padding-top:12px;border-top:1px solid #26364d}
+@media(max-width:760px){.confirm-wrap{padding:15px}.confirm-grid{grid-template-columns:1fr}.confirm-score{font-size:28px}}
+</style>
 </head>
 <body><main>
 <header class="top"><div><div class="eyebrow">Market intelligence / risk layer</div><div class="title">BTC Adaptive Risk Monitor</div><div class="sub">BTC/USDT · Spot market microstructure · Live public market data</div></div><div class="status"><span id="dot" class="dot"></span><span id="connection">Connecting to Binance…</span><span id="updated"></span></div></header>
+
+
+<section class="grid">
+ <div class="section-heading">Market updates</div>
+<div class="card price"><div class="label">Bitcoin spot price · BTC/USDT</div><div class="big" id="price">—</div><div class="change" id="daychange">Waiting for ticker…</div><div class="chart-stat" style="margin-top:13px"><span>O <b id="btcOpen">—</b></span><span>H <b id="btcHigh">—</b></span><span>L <b id="btcLow">—</b></span><span>C <b id="btcClose">—</b></span></div></div>
+<div class="card price"><div class="label">Ethereum spot price · ETH/USDT</div><div class="big" id="ethSpotPrice">—</div><div class="change" id="ethDaychange">Waiting for ticker…</div><div class="chart-stat" style="margin-top:13px"><span>O <b id="ethSpotOpen">—</b></span><span>H <b id="ethSpotHigh">—</b></span><span>L <b id="ethSpotLow">—</b></span><span>C <b id="ethSpotClose">—</b></span></div></div>
+<div class="card metric"><div class="label">24h BTC volume</div><div class="value" id="volume">—</div><div class="change">BTC traded</div></div><div class="card metric"><div class="label">24h ETH volume</div><div class="value" id="ethVolumeBTC">—</div><div class="change">ETH traded · ETH/USDT</div></div>
+<div class="card metric"><div class="label">24h high / low</div><div class="value" id="highlow">—</div><div class="change">USDT</div></div>
 <section class="confirm-wrap" id="confirmationEngine">
  <div class="cardhead"><div><div class="eyebrow">Intraday decision support</div><div class="title" style="font-size:22px">Trade suggestions</div><div class="sub">BTC & ETH · 15m structure · 1h context · 5m setup</div></div><span class="tag" id="engineStatus">Initialising feeds…</span></div>
  <div class="confirm-grid">
@@ -63,13 +85,6 @@ button{background:#1b2a42;color:var(--text);border:1px solid var(--line);padding
  </div>
  <div class="footer">Directional score = normalized structure (35%), order flow (30%) and positioning (20%). Execution (15%) is a separate quality gate, not a directional vote. Spot/futures CVD is accumulated from live trades since this page was opened; it is not historical CVD.</div>
 </section>
-
-<section class="grid">
- <div class="section-heading">Market snapshot</div>
-<div class="card price"><div class="label">Bitcoin spot price · BTC/USDT</div><div class="big" id="price">—</div><div class="change" id="daychange">Waiting for ticker…</div><div class="chart-stat" style="margin-top:13px"><span>O <b id="btcOpen">—</b></span><span>H <b id="btcHigh">—</b></span><span>L <b id="btcLow">—</b></span><span>C <b id="btcClose">—</b></span></div></div>
-<div class="card price"><div class="label">Ethereum spot price · ETH/USDT</div><div class="big" id="ethSpotPrice">—</div><div class="change" id="ethDaychange">Waiting for ticker…</div><div class="chart-stat" style="margin-top:13px"><span>O <b id="ethSpotOpen">—</b></span><span>H <b id="ethSpotHigh">—</b></span><span>L <b id="ethSpotLow">—</b></span><span>C <b id="ethSpotClose">—</b></span></div></div>
-<div class="card metric"><div class="label">24h BTC volume</div><div class="value" id="volume">—</div><div class="change">BTC traded</div></div><div class="card metric"><div class="label">24h ETH volume</div><div class="value" id="ethVolumeBTC">—</div><div class="change">ETH traded · ETH/USDT</div></div>
-<div class="card metric"><div class="label">24h high / low</div><div class="value" id="highlow">—</div><div class="change">USDT</div></div>
 <div class="section-heading">Execution & order flow</div>
  <div class="card metric"><div class="label" title="Difference between best ask and best bid, expressed in basis points of the midpoint.">Bid / ask spread ⓘ</div><div class="value" id="spread">—</div><div class="change" id="spreadbps">Waiting for order book</div></div>
 <div class="card metric"><div class="label" title="Net aggressive buyer-initiated volume minus seller-initiated volume, divided by total volume, over the last 60 seconds. This is executed trade flow, not resting order-book depth.">Taker-flow imbalance ⓘ</div><div class="value" id="ofi">—</div><div class="change">Last 60 seconds · executed trades only</div><div class="flow-track"><div class="flow-buy" id="flowBuyBar"></div><div class="flow-sell" id="flowSellBar"></div></div><div class="flow-legend"><span id="buyShare">Buy 50%</span><span id="sellShare">Sell 50%</span></div></div>
