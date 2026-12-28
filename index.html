@@ -360,7 +360,7 @@ function evaluate(symbol){
  $(k+'Position').textContent=p.label;
  $(k+'Execution').textContent=e.label;
  $(k+'Explain').innerHTML=explain;
- const pill=$(k+'Signal');pill.textContent=signal;p illDummy=0;
+ const pill=$(k+'Signal');pill.textContent=signal;
  pill.className='confirm-pill '+(signal==='CONFIRMED LONG'?'long':signal==='CONFIRMED SHORT'?'short':signal==='BLOCKED'?'block':'');
  $(k+'DataState').textContent='Spot '+(flow.valid?'live':'stale')+' · Futures '+(x.lastFutures&&now()-x.lastFutures<90000?'live':'stale')+' · REST '+(x.lastRest?'loaded':'pending');
  $(k+'Updated').textContent='Updated: '+new Date().toLocaleTimeString('en-SG',{timeZone:'Asia/Singapore',hour12:false});
