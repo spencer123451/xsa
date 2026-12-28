@@ -136,19 +136,19 @@ button:hover{background:#303030;border-color:#777}
 .chart-buttons button.active{background:#333;color:#F0F0F0;border-color:#777}
 td{border-bottom-color:#303030}
 .notice{background:#302819;border-color:#66522C;color:#E0C17C}
-</style><style id="final-dark-theme">
-/* Final high-priority dark theme override */
-:root{color-scheme:dark!important;background:#111!important}
-html,body{background:#111!important;background-color:#111!important;color:#E6E6E6!important}
-main{background:transparent!important;color:#E6E6E6!important}
-.card,.trading-card,.confirm-wrap{background:#181818!important;background-image:none!important;color:#E6E6E6!important;border-color:#303030!important;box-shadow:none!important}
-.confirm-asset{background:#1D1D1D!important;background-image:none!important;color:#E6E6E6!important;border-color:#383838!important}
-.confirm-layer,.confirm-detail{background:#171717!important;background-image:none!important;color:#C8C8C8!important;border-color:#303030!important}
-.status,.tag{background:#181818!important;color:#A8A8A8!important;border-color:#343434!important}
-h1,h2,h3,.title,.big,.value,.regime,.confirm-score{color:#E6E6E6!important}
-.label,.sub,.change,.explain,.chart-caption,.chart-stat,.footer,.section-heading{color:#929292!important}
-button{background:#242424!important;color:#DADADA!important;border-color:#424242!important}
-td{border-bottom-color:#303030!important}
+</style><style id="final-light-theme">
+/* Final high-priority light theme */
+:root{color-scheme:light!important;background:#F3F4F6!important}
+html,body{background:#F3F4F6!important;background-color:#F3F4F6!important;color:#202124!important}
+main{background:transparent!important;color:#202124!important}
+.card,.trading-card,.confirm-wrap{background:#FFFFFF!important;background-image:none!important;color:#202124!important;border-color:#D9DEE5!important;box-shadow:0 4px 16px #20212410!important}
+.confirm-asset{background:#FAFBFC!important;background-image:none!important;color:#202124!important;border-color:#D9DEE5!important}
+.confirm-layer,.confirm-detail{background:#F4F6F8!important;background-image:none!important;color:#3D4650!important;border-color:#E0E4E9!important}
+.status,.tag{background:#FFFFFF!important;color:#626B75!important;border-color:#D9DEE5!important}
+h1,h2,h3,.title,.big,.value,.regime,.confirm-score{color:#202124!important}
+.label,.sub,.change,.explain,.chart-caption,.chart-stat,.footer,.section-heading{color:#66717D!important}
+button{background:#F1F3F5!important;color:#303943!important;border-color:#D2D8E0!important}
+td{border-bottom-color:#E3E7EC!important}
 </style></head>
 <body><main>
 <header class="top"><div><div class="eyebrow">Market intelligence / risk layer</div><div class="title">BTC Adaptive Risk Monitor</div><div class="sub">BTC/USDT · Spot market microstructure · Live public market data</div></div><div class="status"><span id="dot" class="dot"></span><span id="connection">Connecting to Binance…</span><span id="updated"></span></div></header>
@@ -264,13 +264,13 @@ $('reconnect').addEventListener('click',connect);preloadSpotHistory().finally(co
 (()=> {
  const $=id=>document.getElementById(id);
  if(!window.LightweightCharts){$('futuresStatus').textContent='Chart library unavailable';return}
- const LC=window.LightweightCharts, sgDate=t=>new Intl.DateTimeFormat('en-SG',{timeZone:'Asia/Singapore',day:'2-digit',month:'short',year:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date((typeof t==='number'?t:Date.UTC(t.year,t.month-1,t.day)/1000)*1000)), sgTick=t=>new Intl.DateTimeFormat('en-SG',{timeZone:'Asia/Singapore',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date((typeof t==='number'?t:Date.UTC(t.year,t.month-1,t.day)/1000)*1000)), common={layout:{background:{type:'solid',color:'#111111'},textColor:'#A0A0A0',fontFamily:'Arial, Helvetica, sans-serif',fontSize:12},localization:{locale:'en-SG',timeFormatter:sgDate},grid:{vertLines:{color:'#292929'},horzLines:{color:'#E7E7E3'}},rightPriceScale:{borderColor:'#3A3A3A'},timeScale:{borderColor:'#D8D8D3',timeVisible:true,secondsVisible:false,tickMarkFormatter:sgTick},crosshair:{mode:LC.CrosshairMode.Normal}};
+ const LC=window.LightweightCharts, sgDate=t=>new Intl.DateTimeFormat('en-SG',{timeZone:'Asia/Singapore',day:'2-digit',month:'short',year:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date((typeof t==='number'?t:Date.UTC(t.year,t.month-1,t.day)/1000)*1000)), sgTick=t=>new Intl.DateTimeFormat('en-SG',{timeZone:'Asia/Singapore',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date((typeof t==='number'?t:Date.UTC(t.year,t.month-1,t.day)/1000)*1000)), common={layout:{background:{type:'solid',color:'#FFFFFF'},textColor:'#66717D',fontFamily:'Arial, Helvetica, sans-serif',fontSize:12},localization:{locale:'en-SG',timeFormatter:sgDate},grid:{vertLines:{color:'#E3E7EC'},horzLines:{color:'#E7E7E3'}},rightPriceScale:{borderColor:'#D9DEE5'},timeScale:{borderColor:'#D8D8D3',timeVisible:true,secondsVisible:false,tickMarkFormatter:sgTick},crosshair:{mode:LC.CrosshairMode.Normal}};
  const priceChart=LC.createChart($('priceChart'),{...common,width:$('priceChart').clientWidth,height:$('priceChart').clientHeight, rightPriceScale:{borderColor:'#D8D8D3',scaleMargins:{top:.06,bottom:.32}},timeScale:{borderColor:'#D8D8D3',timeVisible:true,secondsVisible:false,tickMarkFormatter:sgTick}});
  const candles=priceChart.addCandlestickSeries({upColor:'#35d39a',downColor:'#ff6b78',borderUpColor:'#35d39a',borderDownColor:'#ff6b78',wickUpColor:'#35d39a',wickDownColor:'#ff6b78'});
  const volumes=priceChart.addHistogramSeries({priceFormat:{type:'volume'},priceScaleId:'volume',lastValueVisible:false,priceLineVisible:false});
  priceChart.priceScale('volume').applyOptions({scaleMargins:{top:.76,bottom:.10}});
  const oiChart=LC.createChart($('oiChart'),{...common,width:$('oiChart').clientWidth,height:$('oiChart').clientHeight,rightPriceScale:{borderColor:'#D8D8D3'},timeScale:{borderColor:'#D8D8D3',timeVisible:true,secondsVisible:false,tickMarkFormatter:sgTick}});
- const oiSeries=oiChart.addAreaSeries({lineColor:'#888888',topColor:'rgba(136,136,136,.24)',bottomColor:'rgba(136,136,136,.02)',lineWidth:2,priceLineVisible:false});
+ const oiSeries=oiChart.addAreaSeries({lineColor:'#AAB2BC',topColor:'rgba(120,130,140,.18)',bottomColor:'rgba(120,130,140,.02)',lineWidth:2,priceLineVisible:false});
  let interval='1m', candleData=[], oiData=[], ws=null, timer=null, oiTimer=null, busy=false;
  const fmt=(x,n=2)=>Number(x).toLocaleString('en-US',{maximumFractionDigits:n});
  const volColor=k=>k.close>=k.open?'rgba(53,211,154,.55)':'rgba(255,107,120,.55)';
