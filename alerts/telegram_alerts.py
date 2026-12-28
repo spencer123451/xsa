@@ -213,7 +213,7 @@ def main():
                 messages.append(
                     f"🚨 {label} {result['side']} BIAS CONFIRMED\n"
                     f"Score: {result['score']:+d}/100\n"
-                    f"15m structure + 1h trend aligned\n"
+                    f"Entry checks passed: {result['checks_passed']}/4 (minimum 3)\n"
                     f"5m breakout: {result['breakout_text']}\n"
                     f"Break level: ${result['breakout_level']:,.2f}\n"
                     f"Spot taker imbalance: {result['spot_flow']:+.1f}%\n"
